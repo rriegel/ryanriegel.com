@@ -257,14 +257,32 @@ See `db/seeds/media/README.md` for details.
 
 ### Admin login
 
-After seeding, use these credentials to authenticate via the API:
+Admin accounts are **not** created via the API — self-registration was removed
+for deployment security. Create or remove admins with one-off console commands
+(on the machine with Ruby and database access):
 
 ```bash
-# Get a JWT token
-curl -X POST http://localhost:3000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@example.com","password": "***"}'
+bin/rails console
+
+# Create an admin
+User.create!(email: "you@example.com", password: "CHANGE_ME", password_confirmation: "CHANGE_ME")
+
+# Remove an admin
+User.find_by!(email: "old@example.com").destroy!
 ```
+
+For local development, the seed admin `admin@example.com` (see Seed Data
+below) is convenient; do not rely on it in production.
+
+### Deployment
+
+Self-hosted deployment runs on the home server behind the existing SWAG
+reverse proxy at `https://ryanriegel.com` (apex; `www` redirects to apex).
+Production stack is three containers — Postgres, Rails (repo Dockerfile),
+Astro SSR (frontend Dockerfile) — composed via
+`server-config/docker/ryanriegel-com/compose.yml`; SWAG routes `/api/*` and
+`/rails/active_storage/*` to Rails, everything else to Astro. See the
+deployment note in the vault for the full runbook and verification checklist.
 
 ## Project Structure
 

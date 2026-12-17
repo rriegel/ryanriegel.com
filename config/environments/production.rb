@@ -22,10 +22,16 @@ Rails.application.configure do
   config.active_storage.service = :local
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # config.assume_ssl = true
+  # Required alongside force_ssl in the SWAG deployment: the Astro container's
+  # SSR fetches hit Rails over plain HTTP inside the Docker network — assume_ssl
+  # treats them as SSL so force_ssl doesn't 301-redirect them (nothing listens
+  # on TLS container-to-container). Real traffic arrives https via SWAG.
+  config.assume_ssl = true
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  # config.force_ssl = true
+  # Enabled for the SWAG deployment: TLS terminates at nginx, which passes
+  # X-Forwarded-Proto=https, so request.ssl? is true and Secure cookies work.
+  config.force_ssl = true
 
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
