@@ -50,9 +50,10 @@ proxy:
   response_timeout: 30       # seconds; editor saves + cover attach can take a beat
   path_prefix: "/api,/rails/active_storage"
   strip_path_prefix: false
-# www.ryanriegel.com → apex: Cloudflare redirect rule (preferred, zero server
-# config) — kamal-proxy host matching is exact-host, so www falls through to
-# nothing otherwise.
+# www.ryanriegel.com → apex: Cloudflare Single Redirect rule. NOTE: CF
+# redirect rules only fire on PROXIED (orange) records — so the www DNS
+# record is orange-clouded (a CNAME to the apex; the proxy never sees it
+# because the rule answers before any origin request). Apex stays grey.
 
 # Registry — GHCR via a PAT with write:packages (or use a docker.io repo)
 registry:
