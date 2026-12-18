@@ -32,18 +32,24 @@ servers:
   web:
     - <VPS_IP>
 
+# Proxy config — verified against kamal-proxy docs (Kamal 2.12):
+#   - path_prefix takes a comma-separated string; blog-web (deploy-web.yml)
+#     is the host-default app
+#   - strip_path_prefix: false is REQUIRED — Rails routes INCLUDE /api and
+#     /rails/active_storage; default stripping would 404 every API call
+#   - forward_headers: true with ssl: true — without it the proxy does NOT
+#     forward X-Forwarded-For/Proto, so Rack::Attack throttles key on the
+#     proxy's internal IP (all visitors share one bucket → spurious 429s)
 proxy:
   host: ryanriegel.com
-  # www redirect handled by a second proxy host block (see kamal-www note) or
-  # Cloudflare redirect rule (preferred — zero server config)
-  response_timeout: 30s   # editor saves + cover attach can take a beat
-
-# Register path-routed app: /api/* and /rails/active_storage/* → blog-rails
-# kamal-proxy supports path-based routing for non-primary apps on the same host;
-# exact flag verified Day 1 (spec risk item #1). If it fights back, fallback:
-# plain compose + Caddy (Caddyfile in vault VPS spec) with Kamal driving rails only.
-proxy_options: >-
-  --option "path=/api,/rails/active_storage"
+  ssl: true                  # Let's Encrypt auto-TLS (HTTP-01; ports 80+443 open)
+  forward_headers: true
+  response_timeout: 30       # seconds; editor saves + cover attach can take a beat
+  path_prefix: "/api,/rails/active_storage"
+  strip_path_prefix: false
+# www.ryanriegel.com → apex: Cloudflare redirect rule (preferred, zero server
+# config) — kamal-proxy host matching is exact-host, so www falls through to
+# nothing otherwise.
 
 # Registry — GHCR via a PAT with write:packages (or use a docker.io repo)
 registry:
@@ -94,12 +100,12 @@ accessories:
 builder:
   multiarch: true
   # Kamal builds on/for the deploy target's arch; MacBook dev builds arm64
-  # natively. Verify early: docker buildx ls (spec risk item #2).
+  # natively (both base images are multi-arch). Post-merge sanity: docker buildx ls.
 
 # --- Boot / health ---
-boot:
-  limit: 5s
-  healthcheck: /up   # Rails 8 default health endpoint; entrypoint runs db:prepare
+# Rails /up healthcheck (Rails 8 default). First boot runs db:prepare
+# (migrations) — if the initial deploy times out waiting for health, just
+# re-run `kamal deploy` (migrations are idempotent) or check `kamal app logs`.
 
 # Stop solid-queue/cable/db? API-only app — check config/*.yml on Day 1 whether
 # solid_queue supervisor is needed for anything (webhooks later may use it).
