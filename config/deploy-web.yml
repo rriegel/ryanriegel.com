@@ -11,7 +11,8 @@
 # is the knob.
 
 service: blog-web
-image: ghcr.io/rriegel/ryanriegel-com-web
+# No registry prefix on image — Kamal prepends registry.server (ghcr.io)
+image: rriegel/ryanriegel-com-web
 
 servers:
   web:

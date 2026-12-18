@@ -25,7 +25,9 @@
 # (path-prefixed routes) as flagged in the deployment spec.
 
 service: blog-rails
-image: ghcr.io/rriegel/ryanriegel-com-rails
+# Image name WITHOUT the registry prefix — Kamal prepends registry.server
+# (ghcr.io) automatically; including it here yields ghcr.io/ghcr.io/...
+image: rriegel/ryanriegel-com-rails
 
 # Deploy targets — CAX11 is ARM64; buildx multi-arch handled by kamal's builder
 servers:
