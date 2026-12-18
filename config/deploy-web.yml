@@ -19,7 +19,16 @@ servers:
 
 proxy:
   host: ryanriegel.com
-  # No path options — this app is the host default.
+  # This app is the host default (root path) — it OWNS the TLS settings for
+  # the host; path-routed blog-rails inherits them (kamal-proxy docs).
+  ssl: true                  # Let's Encrypt auto-TLS (HTTP-01; ports 80+443 open)
+  forward_headers: true
+  app_port: 4321             # EXPOSE 4321 in the Dockerfile; Kamal defaults to 80
+  # kamal-proxy default healthcheck path is /up, which Astro doesn't have
+  healthcheck:
+    path: /
+    interval: 5
+    timeout: 3
 
 registry:
   server: ghcr.io
@@ -27,8 +36,9 @@ registry:
   password:
     - KAMAL_REGISTRY_PASSWORD
 
+# Kamal 2: arch (not multiarch); native arm64 build on the MacBook for CAX11
 builder:
-  multiarch: true
+  arch: arm64
   args:
     API_URL: http://blog-rails:3000   # VERIFY against private-network reality Day 1
     SITE_URL: https://ryanriegel.com
@@ -39,8 +49,3 @@ env:
     PORT: "4321"
   # No secrets needed — SSR fetches are unauthenticated public reads;
   # admin-auth token rides the browser's cookie, not the server's fetch.
-
-healthcheck:
-  path: /
-  interval: 5s
-  timeout: 3s

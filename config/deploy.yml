@@ -37,12 +37,13 @@ servers:
 #     is the host-default app
 #   - strip_path_prefix: false is REQUIRED — Rails routes INCLUDE /api and
 #     /rails/active_storage; default stripping would 404 every API call
-#   - forward_headers: true with ssl: true — without it the proxy does NOT
-#     forward X-Forwarded-For/Proto, so Rack::Attack throttles key on the
-#     proxy's internal IP (all visitors share one bucket → spurious 429s)
+#   - forward_headers: true — X-Forwarded-For/Proto must reach Rails so
+#     Rack::Attack keys on real client IPs (not the proxy's internal address)
+#   - NO ssl here: with path-based routing, TLS options belong on the ROOT
+#     path (blog-web carries ssl: true; this path-routed service inherits
+#     the same TLS settings per kamal-proxy docs)
 proxy:
   host: ryanriegel.com
-  ssl: true                  # Let's Encrypt auto-TLS (HTTP-01; ports 80+443 open)
   forward_headers: true
   response_timeout: 30       # seconds; editor saves + cover attach can take a beat
   path_prefix: "/api,/rails/active_storage"
@@ -97,10 +98,10 @@ accessories:
       - blog_rails_postgres:/var/lib/postgresql/data
 
 # --- Builder: ARM64 on the CAX11 ---
+# Kamal 2 builder key is `arch` (multiarch was Kamal 1 and is rejected as an
+# unknown key). Dev MacBook is arm64 → native local build, no remote builder.
 builder:
-  multiarch: true
-  # Kamal builds on/for the deploy target's arch; MacBook dev builds arm64
-  # natively (both base images are multi-arch). Post-merge sanity: docker buildx ls.
+  arch: arm64
 
 # --- Boot / health ---
 # Rails /up healthcheck (Rails 8 default). First boot runs db:prepare
