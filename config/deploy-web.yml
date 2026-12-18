@@ -19,9 +19,14 @@ servers:
     - <VPS_IP>
 
 proxy:
-  host: ryanriegel.com
+  # Both hosts claimed — www requests reach blog-web and its middleware
+  # 301s to the apex (zone is DNS-only/grey: no Cloudflare redirect rule).
+  hosts:
+    - ryanriegel.com
+    - www.ryanriegel.com
   # This app is the host default (root path) — it OWNS the TLS settings for
-  # the host; path-routed blog-rails inherits them (kamal-proxy docs).
+  # the host; path-routed blog-rails inherits them (kamal-proxy docs). TLS
+  # is issued per-hostname, so both get certificates automatically.
   ssl: true                  # Let's Encrypt auto-TLS (HTTP-01; ports 80+443 open)
   forward_headers: true
   app_port: 4321             # EXPOSE 4321 in the Dockerfile; Kamal defaults to 80
