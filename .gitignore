@@ -56,7 +56,7 @@ vendor/bundle/
 *.bak
 *.backup
 
-# Kamal secrets (dotenv adapter reads .kamal/secrets; NEVER commit)
+# Kamal secrets
 .kamal/secrets
 .kamal/secrets-common
 .kamal/secrets.*
