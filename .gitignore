@@ -55,3 +55,9 @@ vendor/bundle/
 # Backup files
 *.bak
 *.backup
+
+# Kamal secrets
+.kamal/secrets
+.kamal/secrets-common
+.kamal/secrets.*
+
