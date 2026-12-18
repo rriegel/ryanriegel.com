@@ -20,6 +20,12 @@ servers:
 proxy:
   host: ryanriegel.com
   # No path options — this app is the host default.
+  app_port: 4321        # EXPOSE 4321 in the Dockerfile; Kamal defaults to 80
+  # kamal-proxy default healthcheck path is /up, which Astro doesn't have
+  healthcheck:
+    path: /
+    interval: 5
+    timeout: 3
 
 registry:
   server: ghcr.io
@@ -40,8 +46,3 @@ env:
     PORT: "4321"
   # No secrets needed — SSR fetches are unauthenticated public reads;
   # admin-auth token rides the browser's cookie, not the server's fetch.
-
-healthcheck:
-  path: /
-  interval: 5s
-  timeout: 3s

@@ -1,4 +1,9 @@
 Rails.application.routes.draw do
+  # Health endpoint — kamal-proxy's default deploy healthcheck hits /up.
+  # Rails 8's built-in health controller (Railties); the API-only scaffold
+  # omitted the route, which would hang every deploy on the health gate.
+  get "up", to: "rails/health#show", as: :rails_health_up
+
   # ActiveStorage routes must be mounted explicitly in API-only mode
   scope :rails do
     scope :active_storage do
