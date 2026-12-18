@@ -97,10 +97,10 @@ accessories:
       - blog_rails_postgres:/var/lib/postgresql/data
 
 # --- Builder: ARM64 on the CAX11 ---
+# Kamal 2 builder key is `arch` (multiarch was Kamal 1 and is rejected as an
+# unknown key). Dev MacBook is arm64 → native local build, no remote builder.
 builder:
-  multiarch: true
-  # Kamal builds on/for the deploy target's arch; MacBook dev builds arm64
-  # natively (both base images are multi-arch). Post-merge sanity: docker buildx ls.
+  arch: arm64
 
 # --- Boot / health ---
 # Rails /up healthcheck (Rails 8 default). First boot runs db:prepare

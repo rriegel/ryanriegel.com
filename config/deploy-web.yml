@@ -27,8 +27,9 @@ registry:
   password:
     - KAMAL_REGISTRY_PASSWORD
 
+# Kamal 2: arch (not multiarch); native arm64 build on the MacBook for CAX11
 builder:
-  multiarch: true
+  arch: arm64
   args:
     API_URL: http://blog-rails:3000   # VERIFY against private-network reality Day 1
     SITE_URL: https://ryanriegel.com
