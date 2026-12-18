@@ -101,11 +101,16 @@ accessories:
     volumes:
       - blog_rails_postgres:/var/lib/postgresql/data
 
-# --- Builder: ARM64 on the CAX11 ---
-# Kamal 2 builder key is `arch` (multiarch was Kamal 1 and is rejected as an
-# unknown key). Dev MacBook is arm64 → native local build, no remote builder.
+# --- Builder: ARM64 images for the CAX11 ---
+# Deploy machine (rriegel-box) is x86_64; the target is ARM64. Without a
+# remote builder, buildx falls back to QEMU emulation — which crawls on the
+# Rails image (bundle install). Instead, use the CAX11 ITSELF as the remote
+# ARM64 builder: native builds, no emulation. Kamal only engages the remote
+# builder when local arch ≠ target arch, so building from an arm64 machine
+# (e.g. Ryan's MacBook) stays local/native automatically.
 builder:
   arch: arm64
+  remote: ssh://root@<VPS_IP>
 
 # --- Boot / health ---
 # Rails /up healthcheck (Rails 8 default). First boot runs db:prepare
