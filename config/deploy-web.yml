@@ -19,8 +19,11 @@ servers:
 
 proxy:
   host: ryanriegel.com
-  # No path options — this app is the host default.
-  app_port: 4321        # EXPOSE 4321 in the Dockerfile; Kamal defaults to 80
+  # This app is the host default (root path) — it OWNS the TLS settings for
+  # the host; path-routed blog-rails inherits them (kamal-proxy docs).
+  ssl: true                  # Let's Encrypt auto-TLS (HTTP-01; ports 80+443 open)
+  forward_headers: true
+  app_port: 4321             # EXPOSE 4321 in the Dockerfile; Kamal defaults to 80
   # kamal-proxy default healthcheck path is /up, which Astro doesn't have
   healthcheck:
     path: /
