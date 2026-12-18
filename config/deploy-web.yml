@@ -1,0 +1,46 @@
+# Kamal config for the Astro SSR frontend — second app on the same VPS.
+# Deployed AFTER blog-rails with: kamal -c config/deploy-web.yml deploy
+# Shares the host's kamal-proxy; registers as the HOST-DEFAULT app
+# (everything not claimed by blog-rails' /api + /rails/active_storage paths).
+#
+# CRITICAL: API_URL and SITE_URL are BUILD args, not runtime env — Astro
+# statically inlines import.meta.env at build time (see frontend/Dockerfile).
+# API_URL must match the rails app's private-network address as kamal-proxy
+# exposes it (verified Day 1; likely http://blog-rails:3000 or the proxy's
+# private-network form). If SSR fetches 404/ECONNREFUSED in prod logs, this
+# is the knob.
+
+service: blog-web
+image: ghcr.io/rriegel/ryanriegel-com-web
+
+servers:
+  web:
+    - <VPS_IP>
+
+proxy:
+  host: ryanriegel.com
+  # No path options — this app is the host default.
+
+registry:
+  server: ghcr.io
+  username: rriegel
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  multiarch: true
+  args:
+    API_URL: http://blog-rails:3000   # VERIFY against private-network reality Day 1
+    SITE_URL: https://ryanriegel.com
+
+env:
+  clear:
+    HOST: "0.0.0.0"
+    PORT: "4321"
+  # No secrets needed — SSR fetches are unauthenticated public reads;
+  # admin-auth token rides the browser's cookie, not the server's fetch.
+
+healthcheck:
+  path: /
+  interval: 5s
+  timeout: 3s

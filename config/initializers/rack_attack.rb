@@ -18,11 +18,6 @@ unless Rails.env.test?
       end
     end
 
-    # Throttle registration attempts by IP
-    throttle("register/ip", limit: 3, period: 1.minute) do |req|
-      req.ip if req.path == "/api/v1/register" && req.post?
-    end
-
     # Block requests with suspicious user agents
     blocklist("block/bad_agents") do |req|
       # Block requests with no user agent or known bad bots

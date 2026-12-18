@@ -18,7 +18,6 @@ Rails.application.routes.draw do
     namespace :v1 do
       # Authentication endpoints
       post "login", to: "sessions#create"
-      post "register", to: "registrations#create"
       delete "logout", to: "sessions#destroy"
 
       # ActiveStorage direct-upload helper: exchange a blob reference for
