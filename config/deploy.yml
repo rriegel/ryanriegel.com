@@ -1,0 +1,105 @@
+# Kamal 2 deployment configuration — ryanriegel.com
+#
+# Architecture: one Hetzner CAX11 (ARM64), two Kamal apps + postgres accessory,
+# fronted by the shared kamal-proxy (TLS auto, zero-downtime rolls).
+#   blog-rails — Rails API (default repo Dockerfile)
+#   blog-web   — Astro SSR (frontend/Dockerfile; API_URL/SITE_URL are BUILD args)
+#   postgres   — Kamal accessory, private docker network
+#
+# Single-origin routing lives in the proxy block of each app:
+#   ryanriegel.com/api/*, /rails/active_storage/*  → blog-rails
+#   ryanriegel.com/*                               → blog-web (default)
+# Both apps bind 0.0.0.0 (kamal-proxy reaches them over the Kamal private
+# network via the docker-network alias below).
+#
+# Prereqs (one-time): `gem install kamal` (gem already in the Gemfile),
+# `kamal init` creates .env.secrets-style storage; secrets read from .env via
+# the bundled dotenv adapter. Create before first deploy:
+#   RAILS_MASTER_KEY   — contents of config/master.key
+#   RDS_… no; DB vars: POSTGRES_PASSWORD
+#   R2: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_ENDPOINT (account-scoped S3 endpoint)
+#
+# NOTE: to be finalized against the installed Kamal version's exact syntax on
+# the dev machine (`kamal --version`) during Day 1 — the app/accessory blocks
+# below are the stable core; verify proxy path-routing flags for blog-rails
+# (path-prefixed routes) as flagged in the deployment spec.
+
+service: blog-rails
+image: ghcr.io/rriegel/ryanriegel-com-rails
+
+# Deploy targets — CAX11 is ARM64; buildx multi-arch handled by kamal's builder
+servers:
+  web:
+    - <VPS_IP>
+
+proxy:
+  host: ryanriegel.com
+  # www redirect handled by a second proxy host block (see kamal-www note) or
+  # Cloudflare redirect rule (preferred — zero server config)
+  response_timeout: 30s   # editor saves + cover attach can take a beat
+
+# Register path-routed app: /api/* and /rails/active_storage/* → blog-rails
+# kamal-proxy supports path-based routing for non-primary apps on the same host;
+# exact flag verified Day 1 (spec risk item #1). If it fights back, fallback:
+# plain compose + Caddy (Caddyfile in vault VPS spec) with Kamal driving rails only.
+proxy_options: >-
+  --option "path=/api,/rails/active_storage"
+
+# Registry — GHCR via a PAT with write:packages (or use a docker.io repo)
+registry:
+  server: ghcr.io
+  username: rriegel
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+env:
+  clear:
+    RAILS_ENV: production
+    RAILS_LOG_TO_STDOUT: "1"
+    DATABASE_HOST: blog-rails-postgres   # accessory name/alias — VERIFY Day 1 (kamal names accessories <service>-<accessory>)
+    DATABASE_PORT: "5432"
+    # COOKIE_SECURE defaults to true in production (sessions_controller)
+  secret:
+    - RAILS_MASTER_KEY
+    - DATABASE_PASSWORD
+    - R2_ACCESS_KEY_ID
+    - R2_SECRET_ACCESS_KEY
+    - R2_BUCKET
+    - R2_ENDPOINT
+
+# ASTRO SSR app — second Kamal app on the same server.
+# `kamal init` doesn't scaffold this: it's a second config file, deployed with
+# `kamal -c config/deploy-web.yml deploy` — shares the proxy on the host.
+# Kept as a sibling file: config/deploy-web.yml (drafted alongside).
+
+# --- Accessory: Postgres ---
+# Kamal runs accessories on the private network; reachable from apps by the
+# alias below. Named docker volume survives redeploys; host-level dumps back
+# it up (script/backup.sh → R2).
+accessories:
+  postgres:
+    image: postgres:16-alpine
+    host: <VPS_IP>
+    port: "127.0.0.1:5432:5432"   # host loopback only — never expose publicly
+    env:
+      clear:
+        POSTGRES_DB: ryanriegel_com_production
+        POSTGRES_USER: ryanriegel
+      secret:
+        - POSTGRES_PASSWORD
+    volumes:
+      - blog_rails_postgres:/var/lib/postgresql/data
+
+# --- Builder: ARM64 on the CAX11 ---
+builder:
+  multiarch: true
+  # Kamal builds on/for the deploy target's arch; MacBook dev builds arm64
+  # natively. Verify early: docker buildx ls (spec risk item #2).
+
+# --- Boot / health ---
+boot:
+  limit: 5s
+  healthcheck: /up   # Rails 8 default health endpoint; entrypoint runs db:prepare
+
+# Stop solid-queue/cable/db? API-only app — check config/*.yml on Day 1 whether
+# solid_queue supervisor is needed for anything (webhooks later may use it).
