@@ -229,7 +229,7 @@ This deletes all seeded records (posts, tags, categories, users) while preservin
 
 | Resource   | Count | Details                                                        |
 |------------|-------|----------------------------------------------------------------|
-| User       | 1     | `admin@example.com` / `admin!!1`                                 |
+| User       | 1 (dev/test only) | `admin@example.com` / `admin!!1` — **skipped in production** (use console) |
 | Categories | 5     | Engineering, DevOps, Ruby on Rails, JavaScript, Personal       |
 | Tags       | 14    | ruby, rails, typescript, astro, docker, aws, testing, etc.     |
 | Posts      | 25    | 21 published + 4 drafts, with realistic HTML body content      |
@@ -272,7 +272,8 @@ User.find_by!(email: "old@example.com").destroy!
 ```
 
 For local development, the seed admin `admin@example.com` (see Seed Data
-below) is convenient; do not rely on it in production.
+below) is convenient; it is not created in production (`Rails.env.production?`
+guard in `db/seeds.rb`) — create real admins with the console commands above.
 
 ### Deployment
 
