@@ -484,7 +484,10 @@ end</code></pre>
 # Helper method to attach cover image
 def attach_cover_image(post, filename)
   media_path = Rails.root.join("db/seeds/media/cover_images/#{filename}")
-  return unless File.exist?(media_path)
+  unless File.exist?(media_path)
+    puts "    - Skipped cover image (missing file): #{filename}"
+    return
+  end
 
   post.cover_image.attach(io: File.open(media_path), filename: filename)
   puts "    ✓ Attached cover image: #{filename}"
@@ -510,9 +513,12 @@ posts_data.each_with_index do |data, index|
     post.tags << tags[name] unless post.tags.include?(tags[name])
   end
 
-  # Attach cover image if this post is in the cover list
-  if posts_with_covers.include?(index)
-    cover_filename = "cover-#{(index + 1).to_s.rjust(2, '0')}.jpg"
+  # Attach cover image if this post is in the cover list: the Nth cover post
+  # gets cover-NN.jpg (db/seeds/media/cover_images ships cover-01..cover-06).
+  # (Previously this used cover-(index+1) → indices 7/9/12 looked for missing
+  # cover-08/10/13 files and silently skipped.)
+  if (cover_position = posts_with_covers.index(index))
+    cover_filename = "cover-#{(cover_position + 1).to_s.rjust(2, '0')}.jpg"
     attach_cover_image(post, cover_filename)
   end
 
