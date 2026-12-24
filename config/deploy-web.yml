@@ -16,7 +16,7 @@ image: rriegel/ryanriegel-com-web
 
 servers:
   web:
-    - <VPS_IP>
+    - 2.31.229.167
 
 proxy:
   # Both hosts claimed — www requests reach blog-web and its middleware
@@ -47,7 +47,7 @@ registry:
 # auto-selects). See deploy.yml builder comment for the rationale.
 builder:
   arch: arm64
-  remote: ssh://root@<VPS_IP>
+  remote: ssh://root@2.31.229.167
   args:
     API_URL: http://blog-rails:3000   # VERIFY against private-network reality Day 1
     SITE_URL: https://ryanriegel.com

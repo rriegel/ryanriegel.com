@@ -32,7 +32,7 @@ image: rriegel/ryanriegel-com-rails
 # Deploy targets — CAX11 is ARM64; buildx multi-arch handled by kamal's builder
 servers:
   web:
-    - <VPS_IP>
+    - 2.31.229.167
 
 # Proxy config — verified against kamal-proxy docs (Kamal 2.12):
 #   - path_prefix takes a comma-separated string; blog-web (deploy-web.yml)
@@ -90,7 +90,7 @@ env:
 accessories:
   postgres:
     image: postgres:16-alpine
-    host: <VPS_IP>
+    host: 2.31.229.167
     port: "127.0.0.1:5432:5432"   # host loopback only — never expose publicly
     env:
       clear:
@@ -110,7 +110,7 @@ accessories:
 # (e.g. Ryan's MacBook) stays local/native automatically.
 builder:
   arch: arm64
-  remote: ssh://root@<VPS_IP>
+  remote: ssh://root@2.31.229.167
 
 # --- Boot / health ---
 # Rails /up healthcheck (Rails 8 default). First boot runs db:prepare
