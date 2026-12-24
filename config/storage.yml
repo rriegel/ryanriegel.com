@@ -24,3 +24,12 @@ production:
   bucket: <%= ENV.fetch("R2_BUCKET", "ryanriegel-com-media") %>
   region: <%= ENV.fetch("R2_REGION", "auto") %>
   endpoint: <%= ENV["R2_ENDPOINT"] %>  # e.g. https://<account>.r2.cloudflarestorage.com
+  # aws-sdk-s3 ≥ 3.x defaults request_checksum_calculation to "when_supported"
+  # → it adds x-amz-checksum-crc32 to PutObject ON TOP OF ActiveStorage's own
+  # Content-MD5. R2 rejects that combo: "You can only specify one non-default
+  # checksum at a time." (every ActiveStorage upload <100MB silently failed
+  # while the blob rows were still saved — found live 2026-12-24).
+  # when_required restores the classic single-MD5 request for S3-compatible
+  # stores.
+  request_checksum_calculation: "when_required"
+  response_checksum_validation: "when_required"
