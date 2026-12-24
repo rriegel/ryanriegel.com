@@ -9,12 +9,20 @@
 
 puts "Seeding database..."
 
-# --- Admin User ---
-admin = User.find_or_initialize_by(email: "admin@example.com")
-admin.password = "admin!!1"
-admin.password_confirmation = "admin!!1"
-admin.save!
-puts "  User: #{admin.email}"
+# --- Admin User (dev/test only) ---
+# Production must never get a default-credential admin from seeds — admins are
+# provisioned explicitly via `bin/rails console` / runner (open registration was
+# removed for deployment security). Demo content (categories/tags/posts) still
+# seeds in production; only the seed admin is skipped there.
+if Rails.env.production?
+  puts "  User: skipped in production (create admins via bin/rails console)"
+else
+  admin = User.find_or_initialize_by(email: "admin@example.com")
+  admin.password = "admin!!1"
+  admin.password_confirmation = "admin!!1"
+  admin.save!
+  puts "  User: #{admin.email}"
+end
 
 # --- Categories ---
 categories = {}
@@ -532,4 +540,4 @@ puts "  #{Category.count} categories"
 puts "  #{Tag.count} tags"
 puts "  #{Post.count} posts (#{Post.published.count} published, #{Post.drafts.count} drafts)"
 puts ""
-puts "Admin login: admin@example.com / admin!!1"
+puts "Admin login: admin@example.com / admin!!1" unless Rails.env.production?
