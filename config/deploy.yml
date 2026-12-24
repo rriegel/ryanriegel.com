@@ -29,10 +29,19 @@ service: blog-rails
 # (ghcr.io) automatically; including it here yields ghcr.io/ghcr.io/...
 image: rriegel/ryanriegel-com-rails
 
-# Deploy targets — CAX11 is ARM64; buildx multi-arch handled by kamal's builder
+# Deploy targets — CAX11 is ARM64; buildx multi-arch handled by kamal's builder.
+# Hash-form role config: `options` are arbitrary docker-run flags. The
+# `network-alias` is load-bearing — Kamal names app containers
+# blog-rails-web-<version> on the shared "kamal" docker network and adds NO
+# stable alias (kamal-proxy targets the container ID, so it never needs one).
+# blog-web's SSR fetches use API_URL=http://blog-rails:3000 (build arg), so the
+# rails container must be resolvable as "blog-rails" on that network.
 servers:
   web:
-    - 2.31.229.167
+    hosts:
+      - 2.31.229.167
+    options:
+      network-alias: blog-rails
 
 # Proxy config — verified against kamal-proxy docs (Kamal 2.12):
 #   - path_prefix takes a comma-separated string; blog-web (deploy-web.yml)
