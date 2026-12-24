@@ -18,8 +18,13 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # ActiveStorage: production media lives in Cloudflare R2 via the
+  # S3-compatible "production" service in config/storage.yml. NOT :local —
+  # the container filesystem is ephemeral (uploads written there vanish on
+  # every deploy, and blob redirects then 404). Found live 2026-12-24: a
+  # `:local` default here had production serving /rails/active_storage/disk
+  # URLs for seeded covers that no longer existed.
+  config.active_storage.service = :production
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   # Required alongside force_ssl in the SWAG deployment: the Astro container's
