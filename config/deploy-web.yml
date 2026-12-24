@@ -42,9 +42,12 @@ registry:
   password:
     - KAMAL_REGISTRY_PASSWORD
 
-# Kamal 2: arch (not multiarch); native arm64 build on the MacBook for CAX11
+# Deploy machine is x86_64 (rriegel-box) → build arm64 via the remote builder
+# (the CAX11 itself); arm64 deploy machines build locally instead (Kamal
+# auto-selects). See deploy.yml builder comment for the rationale.
 builder:
   arch: arm64
+  remote: ssh://root@<VPS_IP>
   args:
     API_URL: http://blog-rails:3000   # VERIFY against private-network reality Day 1
     SITE_URL: https://ryanriegel.com
