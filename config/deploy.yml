@@ -89,7 +89,7 @@ env:
 
 # ASTRO SSR app — second Kamal app on the same server.
 # `kamal init` doesn't scaffold this: it's a second config file, deployed with
-# `kamal -c config/deploy-web.yml deploy` — shares the proxy on the host.
+# `kamal deploy -c config/deploy-web.yml` — shares the proxy on the host.
 # Kept as a sibling file: config/deploy-web.yml (drafted alongside).
 
 # --- Accessory: Postgres ---

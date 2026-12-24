@@ -1,5 +1,5 @@
 # Kamal config for the Astro SSR frontend — second app on the same VPS.
-# Deployed AFTER blog-rails with: kamal -c config/deploy-web.yml deploy
+# Deployed AFTER blog-rails with: kamal deploy -c config/deploy-web.yml
 # Shares the host's kamal-proxy; registers as the HOST-DEFAULT app
 # (everything not claimed by blog-rails' /api + /rails/active_storage paths).
 #
@@ -48,8 +48,16 @@ registry:
 builder:
   arch: arm64
   remote: ssh://root@2.31.229.167
+  # REQUIRED: builder.dockerfile defaults to the ROOT "Dockerfile" — without
+  # this, kamal builds/deploys the Rails image as blog-web. And frontend/
+  # Dockerfile's COPY paths are relative to the frontend/ dir, so the build
+  # context must be frontend/ too. Setting `context` disables Kamal's clean
+  # git-clone build for this app (it builds the local checkout; deploy from
+  # a clean main checkout on rriegel-box).
+  context: frontend
+  dockerfile: frontend/Dockerfile
   args:
-    API_URL: http://blog-rails:3000   # VERIFY against private-network reality Day 1
+    API_URL: http://blog-rails:3000
     SITE_URL: https://ryanriegel.com
 
 env:
