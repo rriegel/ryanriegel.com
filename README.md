@@ -353,8 +353,12 @@ Nightly `pg_dump` of the Postgres accessory → Cloudflare R2 backup bucket, via
 One-time box setup (as root on the VPS):
 
 ```bash
-# 1. AWS CLI (S3 client for R2) + script
-apt-get update && apt-get install -y awscli
+# 1. AWS CLI v2 (S3 client for R2) + script. Ubuntu 24.04 (noble) has NO
+#    awscli apt package — install the official v2 bundle (arm64 build).
+apt-get update && apt-get install -y unzip
+curl -sS https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/awscli.zip
+unzip -q /tmp/awscli.zip -d /tmp && /tmp/aws/install
+rm -rf /tmp/aws /tmp/awscli.zip && aws --version   # /usr/local/bin/aws
 install -m 700 script/backup.sh /usr/local/bin/ryanriegel-backup.sh
 
 # 2. Backup env file (root-only). R2 token must cover BOTH buckets;
