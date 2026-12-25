@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Postgres backup (ryanriegel.com) -> Cloudflare R2
+
+[Timer]
+# 03:15 UTC nightly — off-peak, and the VPS clock is UTC anyway.
+OnCalendar=*-*-* 03:15:00 UTC
+# Run on boot if the box was down at the scheduled time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

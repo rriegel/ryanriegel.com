@@ -1,0 +1,14 @@
+[Unit]
+Description=Nightly Postgres backup (ryanriegel.com) -> Cloudflare R2
+Documentation=https://github.com/rriegel/ryanriegel.com
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Root-only env file: POSTGRES_PASSWORD, R2_BACKUP_BUCKET, R2_ACCESS_KEY_ID,
+# R2_SECRET_ACCESS_KEY, R2_ENDPOINT. See README "Database backups".
+EnvironmentFile=/root/.env.backup
+ExecStart=/usr/local/bin/ryanriegel-backup.sh
+Nice=10
