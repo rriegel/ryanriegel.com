@@ -393,7 +393,12 @@ Restore drill (weekly, the actual control): pull the latest key, load into a
 scratch Postgres, and check the data is really there.
 
 ```bash
-set -a; . /root/.env.backup; set +a          # R2_* vars
+set -a; . /root/.env.backup; set +a          # R2_* / POSTGRES_PASSWORD vars
+# the AWS CLI reads AWS_* names, not R2_* — map them for interactive use
+# (script/backup.sh does this itself when it uploads)
+export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" \
+       AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+       AWS_DEFAULT_REGION=auto
 LATEST=$(aws --endpoint-url "$R2_ENDPOINT" --region auto \
   s3 ls "s3://$R2_BACKUP_BUCKET/pgsql/" | sort | tail -1 | awk '{print $4}')
 aws --endpoint-url "$R2_ENDPOINT" --region auto \
