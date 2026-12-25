@@ -275,16 +275,6 @@ For local development, the seed admin `admin@example.com` (see Seed Data
 below) is convenient; it is not created in production (`Rails.env.production?`
 guard in `db/seeds.rb`) — create real admins with the console commands above.
 
-### Deployment
-
-Self-hosted deployment runs on the home server behind the existing SWAG
-reverse proxy at `https://ryanriegel.com` (apex; `www` redirects to apex).
-Production stack is three containers — Postgres, Rails (repo Dockerfile),
-Astro SSR (frontend Dockerfile) — composed via
-`server-config/docker/ryanriegel-com/compose.yml`; SWAG routes `/api/*` and
-`/rails/active_storage/*` to Rails, everything else to Astro. See the
-deployment note in the vault for the full runbook and verification checklist.
-
 ## Project Structure
 
 ```
@@ -334,12 +324,85 @@ spec/
 
 ## Deployment
 
-Deployment configuration is planned for AWS with:
-- S3 for static assets
-- CloudFront for CDN
-- Lambda for serverless functions
-- API Gateway for routing
-- SES for email notifications
+Production runs on a single Hetzner CAX11 VPS (ARM64, Ubuntu 24.04) deployed
+with **Kamal 2** from a clean `main` checkout. Three pieces on the box:
+`kamal-proxy` (TLS via Let's Encrypt, host/path routing, zero-downtime rolls),
+two apps (`blog-web` Astro SSR as the host-default, `blog-rails` Rails API on
+`/api` + `/rails/active_storage`), and a private `postgres` accessory.
+
+```bash
+kamal deploy                                # blog-rails (backend changes)
+kamal deploy -c config/deploy-web.yml       # blog-web (frontend changes)
+kamal rollback                              # previous version
+kamal rollback -c config/deploy-web.yml
+```
+
+- Config: `config/deploy.yml` (Rails + postgres accessory) and
+  `config/deploy-web.yml` (Astro, host-default + TLS).
+- Secrets live in `.kamal/secrets` (gitignored) — see `kamal secrets print`.
+- Media lives in Cloudflare R2 (`config/storage.yml`, ActiveStorage service
+  `:production`); the box holds no irreplaceable state except Postgres.
+- `main` is PR-protected: CI gates merges, and migrations run automatically on
+  deploy (`db:prepare` in the container entrypoint).
+
+### Database backups
+
+Nightly `pg_dump` of the Postgres accessory → Cloudflare R2 backup bucket, via
+`script/backup.sh` + the systemd timer in `script/systemd/`.
+
+One-time box setup (as root on the VPS):
+
+```bash
+# 1. AWS CLI (S3 client for R2) + script
+apt-get update && apt-get install -y awscli
+install -m 700 script/backup.sh /usr/local/bin/ryanriegel-backup.sh
+
+# 2. Backup env file (root-only). R2 token must cover BOTH buckets;
+#    bucket ryanriegel-com-backups needs a 30-day object lifecycle rule.
+cat > /root/.env.backup <<'EOF'
+POSTGRES_PASSWORD=...
+R2_BACKUP_BUCKET=ryanriegel-com-backups
+R2_ACCESS_KEY_ID=...
+R2_SECRET_ACCESS_KEY=...
+R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+EOF
+chmod 600 /root/.env.backup
+
+# 3. systemd units
+install -m 644 script/systemd/ryanriegel-backup.service /etc/systemd/system/
+install -m 644 script/systemd/ryanriegel-backup.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now ryanriegel-backup.timer
+systemctl list-timers ryanriegel-backup.timer
+
+# 4. First run + proof it landed
+systemctl start ryanriegel-backup.service
+journalctl -u ryanriegel-backup.service -n 20 --no-pager
+```
+
+Retention: R2 has no S3-style bucket versioning, so every dump gets its own
+timestamped key (`pgsql/<UTC timestamp>.sql.gz`, never overwritten) and an
+age-based R2 Object lifecycle rule prunes old objects (30 days). Optionally add
+a bucket-lock policy for a hard undeletable window.
+
+Restore drill (weekly, the actual control): pull the latest key, load into a
+scratch Postgres, and check the data is really there.
+
+```bash
+set -a; . /root/.env.backup; set +a          # R2_* vars
+LATEST=$(aws --endpoint-url "$R2_ENDPOINT" --region auto \
+  s3 ls "s3://$R2_BACKUP_BUCKET/pgsql/" | sort | tail -1 | awk '{print $4}')
+aws --endpoint-url "$R2_ENDPOINT" --region auto \
+  s3 cp "s3://$R2_BACKUP_BUCKET/pgsql/$LATEST" /tmp/restore.sql.gz
+docker run -d --name pg-restore -e POSTGRES_PASSWORD=scratch postgres:16-alpine
+until docker exec pg-restore pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
+docker exec pg-restore createdb -U postgres ryanriegel_com_production
+gunzip -c /tmp/restore.sql.gz | \
+  docker exec -i pg-restore psql -U postgres -d ryanriegel_com_production
+docker exec pg-restore psql -U postgres -d ryanriegel_com_production \
+  -c "SELECT count(*) FROM posts;"
+docker rm -f pg-restore
+```
 
 ## Notes
 
