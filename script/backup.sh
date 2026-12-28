@@ -58,10 +58,14 @@ if [[ "$SIZE" -lt 1024 ]]; then
 fi
 
 # Upload to R2. --region auto is required: R2 ignores it but the AWS CLI
-# refuses to sign without some region configured.
+# refuses to sign without some region configured. Checksum calculation is
+# pinned to when_required for the same reason as config/storage.yml: newer
+# AWS SDKs/CLIs otherwise attach a default CRC32 checksum header to PutObject,
+# which S3-compatible stores can reject.
 AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" \
 AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
 AWS_DEFAULT_REGION=auto \
+AWS_REQUEST_CHECKSUM_CALCULATION=when_required \
 aws --endpoint-url "$R2_ENDPOINT" --region auto \
   s3 cp "$TMP" "s3://${R2_BACKUP_BUCKET}/${DUMP_KEY}"
 
