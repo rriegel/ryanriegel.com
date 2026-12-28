@@ -390,6 +390,10 @@ scratch Postgres, and check the data is really there.
 
 ```bash
 set -a; . /root/.env.backup; set +a          # R2_* vars
+# The aws CLI reads AWS_* names (the backup script maps these itself) — export
+# them here too, or `aws s3 ls/cp` fails with NoCredentials:
+export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" \
+       AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
 LATEST=$(aws --endpoint-url "$R2_ENDPOINT" --region auto \
   s3 ls "s3://$R2_BACKUP_BUCKET/pgsql/" | sort | tail -1 | awk '{print $4}')
 aws --endpoint-url "$R2_ENDPOINT" --region auto \
