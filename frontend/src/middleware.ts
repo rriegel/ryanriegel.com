@@ -1,5 +1,6 @@
 import { defineMiddleware, sequence } from "astro:middleware";
 import { wwwRedirectTarget } from "./lib/www-redirect";
+import { legacyBlogRedirectTarget } from "./lib/legacy-redirect";
 
 /**
  * www.ryanriegel.com → https://ryanriegel.com (301), preserving path+query.
@@ -18,4 +19,20 @@ const redirectToApex = defineMiddleware((context, next) => {
   return next();
 });
 
-export const onRequest = sequence(redirectToApex);
+/**
+ * /blog → /articles (301), preserving path+query.
+ *
+ * The routes were renamed after the site was live, so old /blog/<slug>
+ * links (and RSS items already in readers) must not 404. Runs after the
+ * www redirect; astro pages themselves no longer exist under /blog.
+ */
+const redirectLegacyBlog = defineMiddleware((context, next) => {
+  const target = legacyBlogRedirectTarget(
+    context.url.pathname,
+    context.url.search
+  );
+  if (target) return context.redirect(target, 301);
+  return next();
+});
+
+export const onRequest = sequence(redirectToApex, redirectLegacyBlog);

@@ -84,7 +84,7 @@ if (!post && !loadError) {
       <header class="editor-header">
         <h2>Edit Post</h2>
         <div class="header-actions">
-          <a href={`/blog/${post.slug}`} class="btn-secondary" target="_blank" rel="noopener">
+          <a href={`/articles/${post.slug}`} class="btn-secondary" target="_blank" rel="noopener">
             View on site ↗
           </a>
           <a href="/admin" class="btn-secondary">← Back to Dashboard</a>
@@ -231,7 +231,7 @@ if (!post && !loadError) {
       const derived = generateSlug(formData.title);
       if (formData.slug && derived && formData.slug !== derived) {
         slugNote.textContent =
-          'Custom slug — this post lives at /blog/' + formData.slug +
+          'Custom slug — this post lives at /articles/' + formData.slug +
           '. Editing it changes the public URL; existing links will break.';
         slugNote.hidden = false;
       } else {

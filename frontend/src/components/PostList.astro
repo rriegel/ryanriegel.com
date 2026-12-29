@@ -14,11 +14,11 @@ const { posts, showExcerpt = true } = Astro.props;
     <li>
       <article>
         {post.cover_image && (
-          <a href={`/blog/${post.slug}`} class="cover-link">
+          <a href={`/articles/${post.slug}`} class="cover-link">
             <img src={post.cover_image} alt={post.title} class="cover-image" />
           </a>
         )}
-        <h2><a href={`/blog/${post.slug}`}>{post.title}</a></h2>
+        <h2><a href={`/articles/${post.slug}`}>{post.title}</a></h2>
         <div class="meta">
           {post.published_at && (
             <time datetime={post.published_at}>
@@ -30,7 +30,7 @@ const { posts, showExcerpt = true } = Astro.props;
             </time>
           )}
           {post.category && (
-            <a href={`/blog/category/${post.category.slug}`} class="category-link">
+            <a href={`/articles/category/${post.category.slug}`} class="category-link">
               {post.category.name}
             </a>
           )}
@@ -39,7 +39,7 @@ const { posts, showExcerpt = true } = Astro.props;
         {post.tags.length > 0 && (
           <div class="tags">
             {post.tags.map((tag) => (
-              <a href={`/blog/tag/${tag.slug}`} class="tag">{tag.name}</a>
+              <a href={`/articles/tag/${tag.slug}`} class="tag">{tag.name}</a>
             ))}
           </div>
         )}

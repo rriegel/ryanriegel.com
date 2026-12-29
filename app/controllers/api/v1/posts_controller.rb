@@ -119,9 +119,8 @@ class Api::V1::PostsController < ApplicationController
     render json: { error: "Post not found" }, status: :not_found
   end
 
-  # Drafts resolve for authenticated users (admin preview from the blog page
-  # and the edit page); for anonymous users a draft is indistinguishable from
-  # a nonexistent post (nil → 404 in the action).
+  # Drafts resolve for authenticated users (admin preview from the blog page and the edit page)
+  # for non-admin users a draft is indistinguishable from a nonexistent post (nil = 404 in the action)
   def set_post_for_show
     scope = current_user ? Post.all : Post.published
     @post = scope.find_by(slug: params[:slug])

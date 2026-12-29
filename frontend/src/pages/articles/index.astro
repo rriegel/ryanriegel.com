@@ -19,11 +19,11 @@ try {
 }
 ---
 
-<Layout title="Blog - Ryan Riegel">
-  <h1>Blog</h1>
+<Layout title="Articles - Ryan Riegel">
+  <h1>Articles</h1>
 
   {error && (
-    <p class="error">⚠️ {error}</p>
+    <p class="error">{error}</p>
   )}
 
   {posts.length === 0 && !error && (
@@ -33,7 +33,7 @@ try {
   {posts.length > 0 && (
     <>
       <PostList posts={posts} />
-      <Pagination currentPage={meta.current_page} totalPages={meta.total_pages} basePath="/blog" />
+      <Pagination currentPage={meta.current_page} totalPages={meta.total_pages} basePath="/articles" />
     </>
   )}
 </Layout>

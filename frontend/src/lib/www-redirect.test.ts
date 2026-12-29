@@ -4,8 +4,8 @@ import { wwwRedirectTarget } from "./www-redirect";
 describe("wwwRedirectTarget", () => {
   it("redirects www to apex preserving path and query", () => {
     expect(
-      wwwRedirectTarget("www.ryanriegel.com", "/blog/post-slug", "?page=2")
-    ).toBe("https://ryanriegel.com/blog/post-slug?page=2");
+      wwwRedirectTarget("www.ryanriegel.com", "/articles/post-slug", "?page=2")
+    ).toBe("https://ryanriegel.com/articles/post-slug?page=2");
   });
 
   it("strips ports from the host header", () => {
