@@ -1,0 +1,267 @@
+---
+import type { Category, Tag } from '../lib/api';
+import Icon from './Icon.astro';
+
+interface Props {
+  categories: Category[];
+  tags: Tag[];
+  selectedCategory?: string;
+  selectedTag?: string;
+}
+
+const {
+  categories,
+  tags,
+  selectedCategory = '',
+  selectedTag = '',
+} = Astro.props;
+
+const categoryOptions = [
+  { value: '', label: 'All categories' },
+  ...categories.map((category) => ({ value: category.slug, label: category.name })),
+];
+const tagOptions = [
+  { value: '', label: 'All tags' },
+  ...tags.map((tag) => ({ value: tag.slug, label: tag.name })),
+];
+
+const categoryLabel =
+  categoryOptions.find((option) => option.value === selectedCategory)?.label ??
+  'All categories';
+const tagLabel =
+  tagOptions.find((option) => option.value === selectedTag)?.label ?? 'All tags';
+const hasFilters = Boolean(selectedCategory || selectedTag);
+---
+
+<div class="article-filters">
+  <div class="filter-field">
+    <span class="filter-label" id="filter-category-label">Category</span>
+    <div class="filter-dropdown" data-filter-dropdown data-filter-name="category">
+      <button
+        type="button"
+        class="filter-button"
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-labelledby="filter-category-label filter-category-value"
+      >
+        <span class="filter-value" id="filter-category-value">{categoryLabel}</span>
+        <Icon name="chevron-down" size={14} class="chevron" />
+      </button>
+      <ul class="filter-panel" role="listbox" aria-labelledby="filter-category-label" hidden>
+        {categoryOptions.map((option) => (
+          <li
+            class="filter-option"
+            role="option"
+            tabindex="-1"
+            data-value={option.value}
+            aria-selected={option.value === selectedCategory ? 'true' : 'false'}
+          >
+            <span>{option.label}</span>
+            <Icon name="check" size={14} class="check" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <div class="filter-field">
+    <span class="filter-label" id="filter-tag-label">Tag</span>
+    <div class="filter-dropdown" data-filter-dropdown data-filter-name="tag">
+      <button
+        type="button"
+        class="filter-button"
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-labelledby="filter-tag-label filter-tag-value"
+      >
+        <span class="filter-value" id="filter-tag-value">{tagLabel}</span>
+        <Icon name="chevron-down" size={14} class="chevron" />
+      </button>
+      <ul class="filter-panel" role="listbox" aria-labelledby="filter-tag-label" hidden>
+        {tagOptions.map((option) => (
+          <li
+            class="filter-option"
+            role="option"
+            tabindex="-1"
+            data-value={option.value}
+            aria-selected={option.value === selectedTag ? 'true' : 'false'}
+          >
+            <span>{option.label}</span>
+            <Icon name="check" size={14} class="check" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  {/* Always rendered so the filter fields keep the same width whether or not
+      a filter is active — hiding via visibility instead of removing the node
+      prevents the layout shift when filters change. */}
+  <a
+    href="/articles"
+    class:list={['clear-filters', { 'is-hidden': !hasFilters }]}
+    aria-hidden={!hasFilters}
+    tabindex={hasFilters ? 0 : -1}
+  >Clear filters</a>
+</div>
+
+<script>
+  import { initFilterDropdowns } from '../lib/filter-dropdowns';
+
+  initFilterDropdowns();
+</script>
+
+<style>
+  .article-filters {
+    /* Grid, not flex: the Clear-filters column is a fixed 6rem track defined
+       by the container, so the fields' widths are correct from the very first
+       byte of streamed HTML — even before the trailing <a> has been parsed.
+       With the slot held by the anchor's own flex item, progressive rendering
+       paints the fields full-width and then shifts them when the anchor
+       arrives (reproduced with a throttled stream). */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 6rem;
+    align-items: end;
+    gap: 1rem;
+    padding: 1rem;
+    margin: 1.5rem 0 0;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+  }
+
+  .filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    position: relative;
+  }
+
+  .filter-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+
+  .filter-dropdown {
+    position: relative;
+    min-width: 0;
+  }
+
+  .filter-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.875rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s;
+  }
+
+  .filter-button:hover,
+  .filter-button[aria-expanded='true'] {
+    border-color: var(--color-text-muted);
+  }
+
+  .filter-button:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 1px;
+  }
+
+  .filter-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .filter-button :global(.chevron) {
+    color: var(--color-text-muted);
+    transition: transform 0.2s;
+  }
+
+  .filter-button[aria-expanded='true'] :global(.chevron) {
+    transform: rotate(180deg);
+  }
+
+  .filter-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 20;
+    min-width: 100%;
+    max-height: 260px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 3px;
+    font-size: 0.875rem;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .filter-option:hover,
+  .filter-option:focus {
+    background: var(--color-surface-hover);
+    outline: none;
+  }
+
+  .filter-option[aria-selected='true'] {
+    font-weight: 600;
+  }
+
+  .filter-option :global(.check) {
+    visibility: hidden;
+    color: var(--color-text);
+  }
+
+  .filter-option[aria-selected='true'] :global(.check) {
+    visibility: visible;
+  }
+
+  .clear-filters {
+    font-size: 0.875rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 600px) {
+    .article-filters {
+      grid-template-columns: minmax(0, 1fr) 6rem;
+    }
+
+    .filter-field:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .clear-filters.is-hidden {
+    visibility: hidden;
+    pointer-events: none;
+  }
+</style>

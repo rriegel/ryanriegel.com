@@ -24,8 +24,10 @@ const ogImage = image || `${siteUrl}/og-default.png`;
     <meta charset="UTF-8" />
     <meta name="description" content={description} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate" type="application/rss+xml" title="Ryan Riegel's Blog" href={`${siteUrl}/rss.xml`} />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="Ryan Riegel's Articles" href={`${siteUrl}/rss.xml`} />
     <meta name="generator" content={Astro.generator} />
 
     {noindex && <meta name="robots" content="noindex,nofollow" />}
@@ -59,7 +61,7 @@ const ogImage = image || `${siteUrl}/og-default.png`;
             <span></span>
           </button>
           <ul class="nav-links">
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/articles">Articles</a></li>
             <li><a href="/about">About</a></li>
           </ul>
         </nav>
@@ -102,7 +104,43 @@ const ogImage = image || `${siteUrl}/og-default.png`;
     --color-border: #e0e0e0;
     --color-link: #0066cc;
     --color-link-hover: #0052a3;
+    /* Surfaces: code blocks, filter bar, tag pills, dropdown panels. */
+    --color-surface: #fafafa;
+    --color-surface-raised: #ffffff;
+    --color-surface-hover: #f0f0f0;
+    --color-code-bg: #f5f5f5;
+    --color-tag-bg: #f0f0f0;
+    --color-tag-hover: #e0e0e0;
+    --color-error: #cc0000;
+    --color-error-bg: #fff0f0;
+    --color-warning-bg: #fff3cd;
+    --color-warning-text: #664d03;
+    --color-warning-border: #ffe69c;
     --max-width: 720px;
+    color-scheme: light dark;
+  }
+
+  /* Dark mode follows the OS/browser preference — no toggle, no JS. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #1e1e1e;
+      --color-text: #ffffff;
+      --color-text-muted: #a3a3a3;
+      --color-border: #3a3a3a;
+      --color-link: #6cb6ff;
+      --color-link-hover: #9ccdff;
+      --color-surface: #262626;
+      --color-surface-raised: #2a2a2a;
+      --color-surface-hover: #333333;
+      --color-code-bg: #2a2a2a;
+      --color-tag-bg: #2f2f2f;
+      --color-tag-hover: #3d3d3d;
+      --color-error: #ff8a8a;
+      --color-error-bg: #3a1f1f;
+      --color-warning-bg: #3a3218;
+      --color-warning-text: #f0d9a0;
+      --color-warning-border: #6b5a2a;
+    }
   }
 
   html {
@@ -110,6 +148,18 @@ const ogImage = image || `${siteUrl}/og-default.png`;
     background: var(--color-bg);
     color: var(--color-text);
     line-height: 1.6;
+    /* Reserve the vertical scrollbar gutter so pages that get shorter (e.g.
+       a filter that returns fewer articles) don't shift the centered layout
+       sideways when the scrollbar disappears. */
+    scrollbar-gutter: stable;
+  }
+
+  /* Browsers without scrollbar-gutter support (older Safari): always-show
+     scrollbars keeps the same reserved gutter. */
+  @supports not (scrollbar-gutter: stable) {
+    html {
+      overflow-y: scroll;
+    }
   }
 
   body {
@@ -198,11 +248,14 @@ const ogImage = image || `${siteUrl}/og-default.png`;
   }
 
   a {
-    color: var(--color-link);
+    color: var(--color-text);
+    text-decoration-color: var(--color-text-muted);
+    text-underline-offset: 2px;
   }
 
   a:hover {
-    color: var(--color-link-hover);
+    color: var(--color-text);
+    text-decoration-color: var(--color-text);
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -230,13 +283,13 @@ const ogImage = image || `${siteUrl}/og-default.png`;
   code {
     font-family: var(--font-mono);
     font-size: 0.875em;
-    background: #f5f5f5;
+    background: var(--color-code-bg);
     padding: 0.2em 0.4em;
     border-radius: 3px;
   }
 
   pre {
-    background: #f5f5f5;
+    background: var(--color-code-bg);
     padding: 1rem;
     border-radius: 4px;
     overflow-x: auto;

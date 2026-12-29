@@ -55,7 +55,7 @@ function coverMimeType(contentType?: string | null): string {
 }
 
 const feedItems = posts.map(post => {
-  const link = `${siteUrl}/blog/${post.slug}`;
+  const link = `${siteUrl}/articles/${post.slug}`;
   const pubDate = post.published_at ? new Date(post.published_at).toUTCString() : '';
   const bodyHtml = absolutizeUrls(post.body || post.excerpt || '', siteUrl);
   const enclosure = post.cover_image
@@ -75,9 +75,9 @@ const feedItems = posts.map(post => {
 const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Ryan Riegel's Blog</title>
+    <title>Ryan Riegel's Articles</title>
     <link>${siteUrl}</link>
-    <description>Software engineer writing about development, projects, and things I'm learning.</description>
+    <description>Writing about development, projects, and things I'm learning.</description>
     <language>en-us</language>
     <atom:link href="${siteUrl}/rss.xml" rel="self" type="application/rss+xml"/>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>

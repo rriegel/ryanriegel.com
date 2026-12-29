@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
 import { getPosts, type Post } from '../lib/api';
 
 let posts: Post[] = [];
@@ -14,14 +15,11 @@ try {
 ---
 
 <Layout title="Ryan Riegel">
-  <h1>Ryan Riegel</h1>
-  <p>Software engineer, writer, and builder.</p>
-  
   <section>
-    <h2>Recent Posts</h2>
+    <h2>Recent Articles</h2>
 
     {error && (
-      <p class="error">⚠️ {error}</p>
+      <p class="error"><Icon name="alert" size={14} /> {error}</p>
     )}
 
     {posts.length === 0 && !error && (
@@ -31,7 +29,7 @@ try {
     <ul class="post-list">
       {posts.map((post) => (
         <li>
-          <a href={`/blog/${post.slug}`}>{post.title}</a>
+          <a href={`/articles/${post.slug}`}>{post.title}</a>
           {post.published_at && (
             <time datetime={post.published_at}>
               {new Date(post.published_at).toLocaleDateString('en-US', {
@@ -45,7 +43,7 @@ try {
     </ul>
 
     {posts.length > 0 && (
-      <p><a href="/blog">View all posts →</a></p>
+      <p><a href="/articles">View all articles</a></p>
     )}
   </section>
 </Layout>
@@ -77,6 +75,10 @@ try {
     font-weight: 500;
   }
 
+  .post-list a:hover {
+    text-decoration: underline;
+  }
+
   .post-list time {
     color: var(--color-text-muted);
     font-size: 0.875rem;
@@ -85,7 +87,7 @@ try {
   }
 
   .error {
-    color: #cc0000;
+    color: var(--color-error);
     font-size: 0.875rem;
   }
 </style>

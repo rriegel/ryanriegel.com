@@ -60,7 +60,7 @@ class Api::V1::PostsController < ApplicationController
     # post (404 — no existence leak).
     return render json: { error: "Post not found" }, status: :not_found if @post.nil?
 
-    render json: post_json(@post, full: true)
+    render json: post_json(@post, full: true).merge(adjacent_posts(@post))
   end
 
   def create
@@ -119,12 +119,33 @@ class Api::V1::PostsController < ApplicationController
     render json: { error: "Post not found" }, status: :not_found
   end
 
-  # Drafts resolve for authenticated users (admin preview from the blog page
-  # and the edit page); for anonymous users a draft is indistinguishable from
-  # a nonexistent post (nil → 404 in the action).
+  # Drafts resolve for authenticated users (admin preview from the blog page and the edit page)
+  # for non-admin users a draft is indistinguishable from a nonexistent post (nil = 404 in the action)
   def set_post_for_show
     scope = current_user ? Post.all : Post.published
     @post = scope.find_by(slug: params[:slug])
+  end
+
+  # Adjacent published posts for article-detail navigation, following the
+  # same order as the public list (published_at DESC, id DESC as tiebreak).
+  # newer_post = one step toward the top of the list; older_post = one step
+  # down. Drafts never appear as neighbours and a draft preview gets nils.
+  def adjacent_posts(post)
+    return { newer_post: nil, older_post: nil } unless post.published? && post.published_at
+
+    newer = Post.published
+                .where("published_at > :at OR (published_at = :at AND id > :id)", at: post.published_at, id: post.id)
+                .order(published_at: :asc, id: :asc)
+                .first
+    older = Post.published
+                .where("published_at < :at OR (published_at = :at AND id < :id)", at: post.published_at, id: post.id)
+                .order(published_at: :desc, id: :desc)
+                .first
+
+    {
+      newer_post: newer && { title: newer.title, slug: newer.slug },
+      older_post: older && { title: older.title, slug: older.slug }
+    }
   end
 
   def post_params
@@ -177,6 +198,12 @@ class Api::V1::PostsController < ApplicationController
       # any other media-aware consumers. ActiveStorage tracks both on the blob.
       cover_image_content_type: post.cover_image.attached? ? post.cover_image.blob.content_type : nil,
       cover_image_byte_size: post.cover_image.attached? ? post.cover_image.blob.byte_size : nil,
+      # Intrinsic dimensions (from ActiveStorage::Analyzer::ImageAnalyzer) so
+      # the frontend can emit <img width height> and reserve the image's aspect
+      # ratio before it loads — otherwise cover images pop in and push the
+      # article list down (layout shift).
+      cover_image_width: post.cover_image.attached? ? post.cover_image.blob.metadata["width"] : nil,
+      cover_image_height: post.cover_image.attached? ? post.cover_image.blob.metadata["height"] : nil,
       category: post.category ? { name: post.category.name, slug: post.category.slug } : nil,
       tags: post.tags.map { |tag| { name: tag.name, slug: tag.slug } }
     }

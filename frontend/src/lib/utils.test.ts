@@ -45,23 +45,28 @@ describe('Pagination Utilities', () => {
 
   describe('getPreviousPageUrl', () => {
     it('should generate correct URL for previous page', () => {
-      expect(getPreviousPageUrl('/blog', 2)).toBe('/blog?page=1');
-      expect(getPreviousPageUrl('/blog', 5)).toBe('/blog?page=4');
+      expect(getPreviousPageUrl('/articles', 2)).toBe('/articles?page=1');
+      expect(getPreviousPageUrl('/articles', 5)).toBe('/articles?page=4');
     });
 
     it('should work with category paths', () => {
-      expect(getPreviousPageUrl('/blog/category/tech', 3)).toBe('/blog/category/tech?page=2');
+      expect(getPreviousPageUrl('/articles?category=tech', 3)).toBe('/articles?category=tech&page=2');
     });
   });
 
   describe('getNextPageUrl', () => {
     it('should generate correct URL for next page', () => {
-      expect(getNextPageUrl('/blog', 1)).toBe('/blog?page=2');
-      expect(getNextPageUrl('/blog', 3)).toBe('/blog?page=4');
+      expect(getNextPageUrl('/articles', 1)).toBe('/articles?page=2');
+      expect(getNextPageUrl('/articles', 3)).toBe('/articles?page=4');
     });
 
     it('should work with tag paths', () => {
-      expect(getNextPageUrl('/blog/tag/javascript', 2)).toBe('/blog/tag/javascript?page=3');
+      expect(getNextPageUrl('/articles?tag=javascript', 2)).toBe('/articles?tag=javascript&page=3');
+    });
+
+    it('should preserve existing query params', () => {
+      expect(getPreviousPageUrl('/articles?category=tech', 2)).toBe('/articles?category=tech&page=1');
+      expect(getNextPageUrl('/articles?category=tech&tag=ruby', 1)).toBe('/articles?category=tech&tag=ruby&page=2');
     });
   });
 });

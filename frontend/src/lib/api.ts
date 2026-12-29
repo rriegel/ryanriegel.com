@@ -1,5 +1,10 @@
 const API_BASE = import.meta.env.API_URL || 'http://localhost:3000';
 
+export interface AdjacentPost {
+  title: string;
+  slug: string;
+}
+
 export interface Post {
   id: number;
   title: string;
@@ -11,8 +16,14 @@ export interface Post {
   cover_image: string | null;
   cover_image_content_type?: string | null;
   cover_image_byte_size?: number | null;
+  cover_image_width?: number | null;
+  cover_image_height?: number | null;
   category: { name: string; slug: string } | null;
   tags: { name: string; slug: string }[];
+  // Only returned by GET /api/v1/posts/:slug — nearest published neighbours
+  // in list order (published_at DESC, id DESC). null at either end.
+  newer_post?: AdjacentPost | null;
+  older_post?: AdjacentPost | null;
 }
 
 export interface Category {
@@ -97,8 +108,23 @@ export async function getAdminPosts(
   return fetchApi<PostsResponse>(query);
 }
 
-export async function getPosts(page: number = 1, perPage: number = 10): Promise<PostsResponse> {
-  return fetchApi<PostsResponse>(`/api/v1/posts?page=${page}&per_page=${perPage}`);
+export interface PostFilters {
+  categoryId?: number;
+  tagId?: number;
+}
+
+export async function getPosts(
+  page: number = 1,
+  perPage: number = 10,
+  filters: PostFilters = {}
+): Promise<PostsResponse> {
+  const params = new URLSearchParams({
+    page: String(page),
+    per_page: String(perPage),
+  });
+  if (filters.categoryId) params.set('category_id', String(filters.categoryId));
+  if (filters.tagId) params.set('tag_id', String(filters.tagId));
+  return fetchApi<PostsResponse>(`/api/v1/posts?${params.toString()}`);
 }
 
 // Feed consumer: opts into full sanitized HTML bodies (see posts_controller#index).

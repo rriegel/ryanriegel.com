@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
 import { hasAuthCookie } from '../../lib/admin-auth';
 
 // Auth check — redirect to login if no cookie
@@ -12,7 +13,7 @@ if (!hasAuthCookie(Astro)) {
   <div class="not-found">
     <h2>Page Not Found</h2>
     <p>This section is coming soon.</p>
-    <a href="/admin" class="btn-primary">← Back to Dashboard</a>
+    <a href="/admin" class="btn-primary"><Icon name="arrow-left" size={14} /> Back to Dashboard</a>
   </div>
 </AdminLayout>
 

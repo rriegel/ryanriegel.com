@@ -108,6 +108,36 @@ RSpec.describe "Api::Posts", type: :request do
       expect(post["cover_image"]).to be_nil
       expect(post["cover_image_content_type"]).to be_nil
       expect(post["cover_image_byte_size"]).to be_nil
+      expect(post["cover_image_width"]).to be_nil
+      expect(post["cover_image_height"]).to be_nil
+    end
+
+    it "includes intrinsic dimensions when the blob has been analyzed" do
+      post = create(:post, :published, title: "Sized Cover Post")
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("fake png bytes"),
+        filename: "sized.png",
+        content_type: "image/png"
+      )
+      post.cover_image.attach(blob)
+      blob.update!(metadata: blob.metadata.merge("width" => 1200, "height" => 800))
+      post.reload
+
+      get "/api/v1/posts/#{post.slug}"
+
+      json = JSON.parse(response.body)
+      expect(json["cover_image_width"]).to eq(1200)
+      expect(json["cover_image_height"]).to eq(800)
+    end
+
+    it "returns nil dimensions for an unanalyzed cover blob" do
+      get "/api/v1/posts"
+
+      json = JSON.parse(response.body)
+      post = json["data"].find { |p| p["title"] == "Covered Post" }
+
+      expect(post["cover_image_width"]).to be_nil
+      expect(post["cover_image_height"]).to be_nil
     end
   end
 
@@ -134,6 +164,54 @@ RSpec.describe "Api::Posts", type: :request do
       get "/api/v1/posts/#{draft_post.slug}"
 
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "GET /api/v1/posts/:slug adjacent navigation" do
+    let!(:oldest_post) { create(:post, :published, title: "Oldest Post", published_at: 10.days.ago) }
+    let!(:middle_post) { create(:post, :published, title: "Middle Post", published_at: 5.days.ago) }
+    let!(:newest_post) { create(:post, :published, title: "Newest Post", published_at: 1.day.ago) }
+    let!(:dated_draft) { create(:post, :draft, title: "Dated Draft", published_at: 6.days.ago) }
+
+    it "returns the neighbouring published posts for a middle post" do
+      get "/api/v1/posts/#{middle_post.slug}"
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["newer_post"]).to eq({ "title" => "Newest Post", "slug" => newest_post.slug })
+      expect(json["older_post"]).to eq({ "title" => "Oldest Post", "slug" => oldest_post.slug })
+    end
+
+    it "returns the surrounding posts for the second-newest post" do
+      get "/api/v1/posts/#{newest_post.slug}"
+
+      json = JSON.parse(response.body)
+      expect(json["newer_post"]).to eq({ "title" => "Published Post", "slug" => published_post.slug })
+      expect(json["older_post"]).to eq({ "title" => "Middle Post", "slug" => middle_post.slug })
+    end
+
+    it "returns a nil newer_post for the newest post" do
+      get "/api/v1/posts/#{published_post.slug}"
+
+      json = JSON.parse(response.body)
+      expect(json["newer_post"]).to be_nil
+      expect(json["older_post"]).to eq({ "title" => "Newest Post", "slug" => newest_post.slug })
+    end
+
+    it "returns a nil older_post for the oldest post" do
+      get "/api/v1/posts/#{oldest_post.slug}"
+
+      json = JSON.parse(response.body)
+      expect(json["older_post"]).to be_nil
+      expect(json["newer_post"]).to eq({ "title" => "Middle Post", "slug" => middle_post.slug })
+    end
+
+    it "skips drafts even when they carry a published_at date" do
+      get "/api/v1/posts/#{middle_post.slug}"
+
+      json = JSON.parse(response.body)
+      expect(json["newer_post"]["title"]).not_to eq("Dated Draft")
+      expect(json["older_post"]["title"]).not_to eq("Dated Draft")
     end
   end
 end

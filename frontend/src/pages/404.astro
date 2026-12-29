@@ -1,12 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
 ---
 
 <Layout title="404 - Page Not Found">
   <div class="not-found">
     <h1>404</h1>
     <p>Page not found.</p>
-    <a href="/">← Go home</a>
+    <a href="/"><Icon name="arrow-left" size={14} /> Go home</a>
   </div>
 </Layout>
 
