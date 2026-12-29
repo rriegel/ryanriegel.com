@@ -1,4 +1,6 @@
 ---
+import Icon from '../components/Icon.astro';
+
 interface Props {
   title: string;
   activeNav?: 'dashboard' | 'categories' | 'tags';
@@ -12,7 +14,9 @@ const { title, activeNav = 'dashboard' } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title} | Admin</title>
     <meta name="robots" content="noindex,nofollow" />
     {import.meta.env.DEV && (
@@ -42,27 +46,27 @@ const { title, activeNav = 'dashboard' } = Astro.props;
         </div>
         <nav class="sidebar-nav">
           <a href="/admin" class:list={[activeNav === 'dashboard' && 'active']}>
-            <span class="icon">📊</span>
+            <span class="icon"><Icon name="dashboard" size={20} /></span>
             Dashboard
           </a>
           <a href="/admin/categories" class:list={[activeNav === 'categories' && 'active']}>
-            <span class="icon">📁</span>
+            <span class="icon"><Icon name="folder" size={20} /></span>
             Categories
           </a>
           <a href="/admin/tags" class:list={[activeNav === 'tags' && 'active']}>
-            <span class="icon">🏷️</span>
+            <span class="icon"><Icon name="tag" size={20} /></span>
             Tags
           </a>
         </nav>
         <div class="sidebar-footer">
-          <a href="/" class="view-site">← View Site</a>
+          <a href="/" class="view-site"><Icon name="arrow-left" size={14} /> View Site</a>
           <button id="logout-btn" class="logout-btn">Logout</button>
         </div>
       </aside>
 
       <div class="main-content">
         <header class="top-bar">
-          <button class="mobile-menu-toggle" aria-label="Toggle menu">☰</button>
+          <button class="mobile-menu-toggle" aria-label="Toggle menu"><Icon name="menu" size={24} /></button>
           <h1 class="page-title">{title}</h1>
         </header>
 
@@ -187,7 +191,8 @@ const { title, activeNav = 'dashboard' } = Astro.props;
   }
 
   .sidebar-nav .icon {
-    font-size: 1.25rem;
+    display: inline-flex;
+    align-items: center;
   }
 
   .sidebar-footer {
@@ -247,7 +252,6 @@ const { title, activeNav = 'dashboard' } = Astro.props;
     display: none;
     background: none;
     border: none;
-    font-size: 1.5rem;
     cursor: pointer;
     color: var(--color-text);
   }

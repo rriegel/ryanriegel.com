@@ -15,7 +15,13 @@ const { posts, showExcerpt = true } = Astro.props;
       <article>
         {post.cover_image && (
           <a href={`/articles/${post.slug}`} class="cover-link">
-            <img src={post.cover_image} alt={post.title} class="cover-image" />
+            <img
+              src={post.cover_image}
+              alt={post.title}
+              width={post.cover_image_width ?? undefined}
+              height={post.cover_image_height ?? undefined}
+              class="cover-image"
+            />
           </a>
         )}
         <h2><a href={`/articles/${post.slug}`}>{post.title}</a></h2>
@@ -30,7 +36,7 @@ const { posts, showExcerpt = true } = Astro.props;
             </time>
           )}
           {post.category && (
-            <a href={`/articles/category/${post.category.slug}`} class="category-link">
+            <a href={`/articles?category=${post.category.slug}`} class="category-link">
               {post.category.name}
             </a>
           )}
@@ -39,7 +45,7 @@ const { posts, showExcerpt = true } = Astro.props;
         {post.tags.length > 0 && (
           <div class="tags">
             {post.tags.map((tag) => (
-              <a href={`/articles/tag/${tag.slug}`} class="tag">{tag.name}</a>
+              <a href={`/articles?tag=${tag.slug}`} class="tag">{tag.name}</a>
             ))}
           </div>
         )}
@@ -92,7 +98,7 @@ const { posts, showExcerpt = true } = Astro.props;
   }
 
   .post-list h2 a:hover {
-    color: var(--color-link);
+    text-decoration: underline;
   }
 
   .meta {
@@ -109,7 +115,7 @@ const { posts, showExcerpt = true } = Astro.props;
   }
 
   .category-link:hover {
-    color: var(--color-link);
+    color: var(--color-text);
   }
 
   .excerpt {
@@ -125,7 +131,7 @@ const { posts, showExcerpt = true } = Astro.props;
 
   .tag {
     font-size: 0.75rem;
-    background: #f0f0f0;
+    background: var(--color-tag-bg);
     padding: 0.2em 0.6em;
     border-radius: 3px;
     color: var(--color-text-muted);
@@ -134,7 +140,7 @@ const { posts, showExcerpt = true } = Astro.props;
   }
 
   .tag:hover {
-    background: #e0e0e0;
+    background: var(--color-tag-hover);
     color: var(--color-text);
   }
 </style>

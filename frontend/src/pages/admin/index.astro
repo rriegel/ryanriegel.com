@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { hasAuthCookie, getAuthToken } from '../../lib/admin-auth';
+import Icon from '../../components/Icon.astro';
 import type { PostsResponse } from '../../lib/api';
 
 // Auth check — redirect to login if no cookie
@@ -165,13 +166,13 @@ const meta = postsData?.meta;
       <nav class="pagination">
         {meta.current_page > 1 && (
           <a href={`?page=${meta.current_page - 1}&status=${status}&sort_by=${sortBy}&sort_dir=${sortDir}`} class="page-link">
-            ← Previous
+            <Icon name="arrow-left" size={14} /> Previous
           </a>
         )}
         <span class="page-info">Page {meta.current_page} of {meta.total_pages}</span>
         {meta.current_page < meta.total_pages && (
           <a href={`?page=${meta.current_page + 1}&status=${status}&sort_by=${sortBy}&sort_dir=${sortDir}`} class="page-link">
-            Next →
+            Next <Icon name="arrow-right" size={14} />
           </a>
         )}
       </nav>

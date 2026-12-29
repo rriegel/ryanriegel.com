@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import Icon from '../../../../components/Icon.astro';
 import { hasAuthCookie } from '../../../../lib/admin-auth';
 
 const API_BASE = import.meta.env.API_URL || 'http://localhost:3000';
@@ -62,7 +63,7 @@ if (!post && !loadError) {
     <div class="editor-page">
       <div class="load-error" role="alert">
         <p>{loadError}</p>
-        <a href="/admin" class="btn-primary">← Back to Dashboard</a>
+        <a href="/admin" class="btn-primary"><Icon name="arrow-left" size={14} /> Back to Dashboard</a>
       </div>
     </div>
   ) : post ? (
@@ -85,9 +86,9 @@ if (!post && !loadError) {
         <h2>Edit Post</h2>
         <div class="header-actions">
           <a href={`/articles/${post.slug}`} class="btn-secondary" target="_blank" rel="noopener">
-            View on site ↗
+            View on site <Icon name="arrow-up-right" size={14} />
           </a>
-          <a href="/admin" class="btn-secondary">← Back to Dashboard</a>
+          <a href="/admin" class="btn-secondary"><Icon name="arrow-left" size={14} /> Back to Dashboard</a>
         </div>
       </header>
 

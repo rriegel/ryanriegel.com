@@ -1,6 +1,9 @@
 import { defineMiddleware, sequence } from "astro:middleware";
 import { wwwRedirectTarget } from "./lib/www-redirect";
-import { legacyBlogRedirectTarget } from "./lib/legacy-redirect";
+import {
+  legacyBlogRedirectTarget,
+  legacyTaxonomyRedirectTarget,
+} from "./lib/legacy-redirect";
 
 /**
  * www.ryanriegel.com → https://ryanriegel.com (301), preserving path+query.
@@ -35,4 +38,22 @@ const redirectLegacyBlog = defineMiddleware((context, next) => {
   return next();
 });
 
-export const onRequest = sequence(redirectToApex, redirectLegacyBlog);
+/**
+ * /articles/category/<slug> and /articles/tag/<slug> (301) → the combined
+ * filter on /articles?category=<slug>&tag=<slug>. Those per-taxonomy routes
+ * were removed once the articles index gained filters; old links still land.
+ */
+const redirectLegacyTaxonomy = defineMiddleware((context, next) => {
+  const target = legacyTaxonomyRedirectTarget(
+    context.url.pathname,
+    context.url.search
+  );
+  if (target) return context.redirect(target, 301);
+  return next();
+});
+
+export const onRequest = sequence(
+  redirectToApex,
+  redirectLegacyBlog,
+  redirectLegacyTaxonomy
+);

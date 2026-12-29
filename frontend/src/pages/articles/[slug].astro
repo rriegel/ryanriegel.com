@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Icon from '../../components/Icon.astro';
 import { getPost, type Post } from '../../lib/api';
 
 const { slug } = Astro.params;
@@ -39,7 +40,12 @@ if (!post) {
     <article class="post">
       {post.cover_image && (
         <div class="cover">
-          <img src={post.cover_image} alt={post.title} />
+          <img
+            src={post.cover_image}
+            alt={post.title}
+            width={post.cover_image_width ?? undefined}
+            height={post.cover_image_height ?? undefined}
+          />
         </div>
       )}
       <header>
@@ -56,7 +62,7 @@ if (!post) {
             </time>
           )}
           {post.category && (
-            <a href={`/articles/category/${post.category.slug}`} class="category-link">
+            <a href={`/articles?category=${post.category.slug}`} class="category-link">
               in {post.category.name}
             </a>
           )}
@@ -65,7 +71,7 @@ if (!post) {
         {post.tags.length > 0 && (
           <div class="tags">
             {post.tags.map((tag) => (
-              <a href={`/articles/tag/${tag.slug}`} class="tag">{tag.name}</a>
+              <a href={`/articles?tag=${tag.slug}`} class="tag">{tag.name}</a>
             ))}
           </div>
         )}
@@ -78,14 +84,35 @@ if (!post) {
       </footer>
     </article>
   )}
+
+  {post && (post.newer_post || post.older_post) && (
+    <nav class="post-nav" aria-label="More articles">
+      {post.newer_post ? (
+        <a href={`/articles/${post.newer_post.slug}`} class="post-nav-link prev" rel="prev">
+          <span class="post-nav-label"><Icon name="arrow-left" size={14} /> Previous</span>
+          <span class="post-nav-title">{post.newer_post.title}</span>
+        </a>
+      ) : (
+        <span class="post-nav-spacer"></span>
+      )}
+      {post.older_post ? (
+        <a href={`/articles/${post.older_post.slug}`} class="post-nav-link next" rel="next">
+          <span class="post-nav-label">Next <Icon name="arrow-right" size={14} /></span>
+          <span class="post-nav-title">{post.older_post.title}</span>
+        </a>
+      ) : (
+        <span class="post-nav-spacer"></span>
+      )}
+    </nav>
+  )}
 </Layout>
 
 <style>
   .draft-badge {
     display: inline-block;
-    background: #fff3cd;
-    color: #664d03;
-    border: 1px solid #ffe69c;
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border: 1px solid var(--color-warning-border);
     border-radius: 4px;
     padding: 0.25rem 0.75rem;
     font-size: 0.875rem;
@@ -134,7 +161,7 @@ if (!post) {
   }
 
   .category-link:hover {
-    color: var(--color-link);
+    color: var(--color-text);
   }
 
   .tags {
@@ -145,7 +172,7 @@ if (!post) {
 
   .tag {
     font-size: 0.75rem;
-    background: #f0f0f0;
+    background: var(--color-tag-bg);
     padding: 0.2em 0.6em;
     border-radius: 3px;
     color: var(--color-text-muted);
@@ -154,7 +181,7 @@ if (!post) {
   }
 
   .tag:hover {
-    background: #e0e0e0;
+    background: var(--color-tag-hover);
     color: var(--color-text);
   }
 
@@ -206,6 +233,53 @@ if (!post) {
     margin-top: 3rem;
     padding-top: 2rem;
     border-top: 1px solid var(--color-border);
+  }
+
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  .post-nav-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    text-decoration: none;
+    color: var(--color-text);
+    transition: border-color 0.2s;
+  }
+
+  .post-nav-link:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  .post-nav-link.next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .post-nav-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+
+  .post-nav-title {
+    font-weight: 500;
+    color: var(--color-text);
+  }
+
+  .post-nav-link:hover .post-nav-title {
+    text-decoration: underline;
   }
 
   .error {

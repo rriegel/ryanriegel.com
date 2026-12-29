@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Icon from '../../../components/Icon.astro';
 import { hasAuthCookie } from '../../../lib/admin-auth';
 
 // Auth check — redirect to login if no cookie
@@ -15,7 +16,7 @@ if (!hasAuthCookie(Astro)) {
   <div class="editor-page" data-mode="new">
     <header class="editor-header">
       <h2>New Post</h2>
-      <a href="/admin" class="btn-secondary">← Back to Dashboard</a>
+      <a href="/admin" class="btn-secondary"><Icon name="arrow-left" size={14} /> Back to Dashboard</a>
     </header>
 
     <form id="post-form" class="post-form">

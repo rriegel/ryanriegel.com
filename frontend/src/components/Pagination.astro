@@ -1,4 +1,7 @@
 ---
+import { buildPageUrl } from '../lib/utils';
+import Icon from './Icon.astro';
+
 interface Props {
   currentPage: number;
   totalPages: number;
@@ -11,16 +14,16 @@ const { currentPage, totalPages, basePath } = Astro.props;
 {totalPages > 1 && (
   <nav class="pagination" aria-label="Pagination">
     {currentPage > 1 && (
-      <a href={`${basePath}?page=${currentPage - 1}`} class="prev" rel="prev">
-        ← Previous
+      <a href={buildPageUrl(basePath, currentPage - 1)} class="prev" rel="prev">
+        <Icon name="arrow-left" size={14} /> Previous
       </a>
     )}
     <span class="page-info">
       Page {currentPage} of {totalPages}
     </span>
     {currentPage < totalPages && (
-      <a href={`${basePath}?page=${currentPage + 1}`} class="next" rel="next">
-        Next →
+      <a href={buildPageUrl(basePath, currentPage + 1)} class="next" rel="next">
+        Next <Icon name="arrow-right" size={14} />
       </a>
     )}
   </nav>
@@ -45,8 +48,8 @@ const { currentPage, totalPages, basePath } = Astro.props;
   }
 
   .pagination a:hover {
-    border-color: var(--color-link);
-    color: var(--color-link);
+    border-color: var(--color-text-muted);
+    color: var(--color-text);
   }
 
   .page-info {

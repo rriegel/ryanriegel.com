@@ -50,7 +50,7 @@ describe('Pagination Utilities', () => {
     });
 
     it('should work with category paths', () => {
-      expect(getPreviousPageUrl('/articles/category/tech', 3)).toBe('/articles/category/tech?page=2');
+      expect(getPreviousPageUrl('/articles?category=tech', 3)).toBe('/articles?category=tech&page=2');
     });
   });
 
@@ -61,7 +61,12 @@ describe('Pagination Utilities', () => {
     });
 
     it('should work with tag paths', () => {
-      expect(getNextPageUrl('/articles/tag/javascript', 2)).toBe('/articles/tag/javascript?page=3');
+      expect(getNextPageUrl('/articles?tag=javascript', 2)).toBe('/articles?tag=javascript&page=3');
+    });
+
+    it('should preserve existing query params', () => {
+      expect(getPreviousPageUrl('/articles?category=tech', 2)).toBe('/articles?category=tech&page=1');
+      expect(getNextPageUrl('/articles?category=tech&tag=ruby', 1)).toBe('/articles?category=tech&tag=ruby&page=2');
     });
   });
 });

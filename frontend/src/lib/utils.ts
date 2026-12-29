@@ -16,12 +16,17 @@ export function shouldShowNext(currentPage: number, totalPages: number): boolean
   return currentPage < totalPages;
 }
 
+export function buildPageUrl(basePath: string, page: number): string {
+  const separator = basePath.includes('?') ? '&' : '?';
+  return `${basePath}${separator}page=${page}`;
+}
+
 export function getPreviousPageUrl(basePath: string, currentPage: number): string {
-  return `${basePath}?page=${currentPage - 1}`;
+  return buildPageUrl(basePath, currentPage - 1);
 }
 
 export function getNextPageUrl(basePath: string, currentPage: number): string {
-  return `${basePath}?page=${currentPage + 1}`;
+  return buildPageUrl(basePath, currentPage + 1);
 }
 
 export function formatDate(dateString: string | null): string {

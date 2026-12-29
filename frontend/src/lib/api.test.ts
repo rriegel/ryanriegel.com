@@ -96,6 +96,33 @@ describe('API Client', () => {
 
       await expect(getPosts()).rejects.toThrow('API error: 500 Internal Server Error');
     });
+
+    it('should pass category and tag filters as ids', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockPostsResponse,
+      } as Response);
+
+      await getPosts(2, 10, { categoryId: 3, tagId: 7 });
+
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/v1/posts?page=2&per_page=10&category_id=3&tag_id=7'),
+        { credentials: 'include' }
+      );
+    });
+
+    it('should omit filters that are not set', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockPostsResponse,
+      } as Response);
+
+      await getPosts(1, 10, { categoryId: 3 });
+
+      const calledUrl = mockFetch.mock.calls[0][0] as string;
+      expect(calledUrl).toContain('category_id=3');
+      expect(calledUrl).not.toContain('tag_id');
+    });
   });
 
   describe('getFeedPosts', () => {

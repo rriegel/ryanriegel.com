@@ -2,46 +2,115 @@
 import Layout from '../../layouts/Layout.astro';
 import PostList from '../../components/PostList.astro';
 import Pagination from '../../components/Pagination.astro';
-import { getPosts, type Post, type PaginationMeta } from '../../lib/api';
+import ArticleFilters from '../../components/ArticleFilters.astro';
+import Icon from '../../components/Icon.astro';
+import {
+  getPosts,
+  getCategories,
+  getTags,
+  type Post,
+  type PaginationMeta,
+  type Category,
+  type Tag,
+} from '../../lib/api';
 
 const page = Number(Astro.url.searchParams.get('page') || 1);
+const categoryParam = Astro.url.searchParams.get('category') || '';
+const tagParam = Astro.url.searchParams.get('tag') || '';
 
 let posts: Post[] = [];
 let meta: PaginationMeta = { current_page: 1, per_page: 10, total_entries: 0, total_pages: 1 };
+let categories: Category[] = [];
+let tags: Tag[] = [];
+let selectedCategorySlug = '';
+let selectedTagSlug = '';
 let error: string | null = null;
 
 try {
-  const response = await getPosts(page);
-  posts = response.data;
-  meta = response.meta;
+  [categories, tags] = await Promise.all([getCategories(), getTags()]);
+
+  const selectedCategory = categories.find((c) => c.slug === categoryParam);
+  const selectedTag = tags.find((t) => t.slug === tagParam);
+
+  if (categoryParam && !selectedCategory) {
+    error = `Category "${categoryParam}" not found`;
+  } else if (tagParam && !selectedTag) {
+    error = `Tag "${tagParam}" not found`;
+  } else {
+    selectedCategorySlug = selectedCategory?.slug ?? '';
+    selectedTagSlug = selectedTag?.slug ?? '';
+    const response = await getPosts(page, 10, {
+      categoryId: selectedCategory?.id,
+      tagId: selectedTag?.id,
+    });
+    posts = response.data;
+    meta = response.meta;
+  }
 } catch (e) {
   error = e instanceof Error ? e.message : 'Failed to load posts';
 }
+
+const filterParams = new URLSearchParams();
+if (selectedCategorySlug) filterParams.set('category', selectedCategorySlug);
+if (selectedTagSlug) filterParams.set('tag', selectedTagSlug);
+const filterQuery = filterParams.toString();
+const paginationBasePath = filterQuery ? `/articles?${filterQuery}` : '/articles';
+const selectedCategoryName = categories.find((c) => c.slug === selectedCategorySlug)?.name;
+const selectedTagName = tags.find((t) => t.slug === selectedTagSlug)?.name;
+const filterSummary =
+  selectedCategoryName && selectedTagName
+    ? `Showing articles in ${selectedCategoryName} tagged ${selectedTagName}.`
+    : selectedCategoryName
+      ? `Showing articles in ${selectedCategoryName}.`
+      : selectedTagName
+        ? `Showing articles tagged ${selectedTagName}.`
+        : '';
 ---
 
 <Layout title="Articles - Ryan Riegel">
   <h1>Articles</h1>
 
+  {(categories.length > 0 || tags.length > 0) && (
+    <ArticleFilters
+      categories={categories}
+      tags={tags}
+      selectedCategory={selectedCategorySlug}
+      selectedTag={selectedTagSlug}
+    />
+  )}
+
+  {/* Always rendered (even when empty) so the space below the filters is
+      reserved and the article list never jumps when filters change. */}
+  <p class="filter-summary">{filterSummary}</p>
+
   {error && (
-    <p class="error">{error}</p>
+    <p class="error"><Icon name="alert" size={16} /> {error}</p>
   )}
 
   {posts.length === 0 && !error && (
-    <p>No posts yet. Check back soon!</p>
+    <p>{filterQuery ? 'No articles match these filters yet.' : 'No articles yet. Check back soon!'}</p>
   )}
 
   {posts.length > 0 && (
     <>
       <PostList posts={posts} />
-      <Pagination currentPage={meta.current_page} totalPages={meta.total_pages} basePath="/articles" />
+      <Pagination currentPage={meta.current_page} totalPages={meta.total_pages} basePath={paginationBasePath} />
     </>
   )}
 </Layout>
 
 <style>
+  .filter-summary {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    min-height: 1.4rem;
+    margin: 0.3rem 0;
+  }
+
   .error {
-    color: #cc0000;
-    background: #fff0f0;
+    color: var(--color-error);
+    background: var(--color-error-bg);
     padding: 1rem;
     border-radius: 4px;
     margin-bottom: 1rem;

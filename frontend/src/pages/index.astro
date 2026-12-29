@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
 import { getPosts, type Post } from '../lib/api';
 
 let posts: Post[] = [];
@@ -18,7 +19,7 @@ try {
     <h2>Recent Articles</h2>
 
     {error && (
-      <p class="error">⚠️ {error}</p>
+      <p class="error"><Icon name="alert" size={14} /> {error}</p>
     )}
 
     {posts.length === 0 && !error && (
@@ -74,6 +75,10 @@ try {
     font-weight: 500;
   }
 
+  .post-list a:hover {
+    text-decoration: underline;
+  }
+
   .post-list time {
     color: var(--color-text-muted);
     font-size: 0.875rem;
@@ -82,7 +87,7 @@ try {
   }
 
   .error {
-    color: #cc0000;
+    color: var(--color-error);
     font-size: 0.875rem;
   }
 </style>
