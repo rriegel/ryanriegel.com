@@ -70,7 +70,7 @@ Media fixtures live in `db/seeds/media/` — see `db/seeds/media/README.md`.
 There is no self-registration (the API endpoint was removed for production security). Create or remove admins with one-off console commands:
 
 ```bash
-bin/rails console     # locally — use `kamal console` for production
+bin/rails console     # locally — production: kamal app exec -i --reuse "bin/rails console"
 
 User.create!(email: "you@example.com", password: "CHANGE_ME", password_confirmation: "CHANGE_ME")
 User.find_by!(email: "old@example.com").destroy!
