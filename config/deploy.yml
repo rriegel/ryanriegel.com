@@ -12,17 +12,17 @@
 # Both apps bind 0.0.0.0 (kamal-proxy reaches them over the Kamal private
 # network via the docker-network alias below).
 #
-# Prereqs (one-time): `gem install kamal` (gem already in the Gemfile),
-# `kamal init` creates .env.secrets-style storage; secrets read from .env via
-# the bundled dotenv adapter. Create before first deploy:
-#   RAILS_MASTER_KEY   — contents of config/master.key
-#   RDS_… no; DB vars: POSTGRES_PASSWORD
-#   R2: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_ENDPOINT (account-scoped S3 endpoint)
+# Prereqs: Kamal ships in the Gemfile (run it as `bundle exec kamal …` in CI;
+# plain `kamal …` on a machine with the gem installed). Secrets are read from
+# .kamal/secrets (gitignored; `kamal init` scaffolds a stub for new repos, and
+# `kamal secrets print` shows resolved values). Keys needed:
+#   KAMAL_REGISTRY_PASSWORD — classic GHCR PAT with write:packages
+#   RAILS_MASTER_KEY        — contents of config/master.key
+#   DATABASE_PASSWORD + POSTGRES_PASSWORD (same value)
+#   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_ENDPOINT
 #
-# NOTE: to be finalized against the installed Kamal version's exact syntax on
-# the dev machine (`kamal --version`) during Day 1 — the app/accessory blocks
-# below are the stable core; verify proxy path-routing flags for blog-rails
-# (path-prefixed routes) as flagged in the deployment spec.
+# Handy: prod Rails console = `kamal app exec -i --reuse "bin/rails console"`
+# (Kamal 2.13 has no `console` subcommand).
 
 service: blog-rails
 # Image name WITHOUT the registry prefix — Kamal prepends registry.server
@@ -76,7 +76,7 @@ env:
   clear:
     RAILS_ENV: production
     RAILS_LOG_TO_STDOUT: "1"
-    DATABASE_HOST: blog-rails-postgres   # accessory name/alias — VERIFY Day 1 (kamal names accessories <service>-<accessory>)
+    DATABASE_HOST: blog-rails-postgres   # Kamal accessory container = <service>-<accessory>
     DATABASE_PORT: "5432"
     # COOKIE_SECURE defaults to true in production (sessions_controller)
   secret:
@@ -126,5 +126,5 @@ builder:
 # (migrations) — if the initial deploy times out waiting for health, just
 # re-run `kamal deploy` (migrations are idempotent) or check `kamal app logs`.
 
-# Stop solid-queue/cable/db? API-only app — check config/*.yml on Day 1 whether
-# solid_queue supervisor is needed for anything (webhooks later may use it).
+# solid_queue is bundled (Gemfile + puma plugin gated on SOLID_QUEUE_IN_PUMA);
+# nothing enqueues jobs yet — revisit when webhooks/background work get added.

@@ -102,7 +102,7 @@ Production is one Hetzner CAX11 VPS (ARM64, Ubuntu 24.04) managed by **Kamal 2**
 kamal deploy                            # blog-rails (backend changes)
 kamal deploy -c config/deploy-web.yml   # blog-web (frontend changes)
 kamal rollback <VERSION>                # roll back one app (versions: kamal app containers)
-kamal app logs                          # tail logs
+kamal app logs                          # recent logs (-f to follow)
 kamal app details                       # container status/version
 ```
 
