@@ -5,10 +5,10 @@
 #
 # CRITICAL: API_URL and SITE_URL are BUILD args, not runtime env — Astro
 # statically inlines import.meta.env at build time (see frontend/Dockerfile).
-# API_URL must match the rails app's private-network address as kamal-proxy
-# exposes it (verified Day 1; likely http://blog-rails:3000 or the proxy's
-# private-network form). If SSR fetches 404/ECONNREFUSED in prod logs, this
-# is the knob.
+# API_URL must match the rails app's private-network address — verified live:
+# http://blog-rails:3000 resolves via the `network-alias: blog-rails` option
+# in config/deploy.yml. If SSR fetches 404/ECONNREFUSED in prod logs, this is
+# the knob.
 
 service: blog-web
 # No registry prefix on image — Kamal prepends registry.server (ghcr.io)
