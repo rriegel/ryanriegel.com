@@ -5,7 +5,7 @@ import Icon from '../components/Icon.astro';
 
 interface Props {
   title: string;
-  activeNav?: 'dashboard' | 'categories' | 'tags';
+  activeNav?: 'dashboard' | 'categories' | 'tags' | 'pages';
 }
 
 const { title, activeNav = 'dashboard' } = Astro.props;
@@ -44,7 +44,7 @@ const { title, activeNav = 'dashboard' } = Astro.props;
     <div class="admin-wrapper">
       <aside class="sidebar">
         <div class="sidebar-header">
-          <a href="/admin" class="logo">Admin Panel</a>
+          <a href="/admin" class="logo">admin</a>
         </div>
         <nav class="sidebar-nav">
           <a href="/admin" class:list={[activeNav === 'dashboard' && 'active']}>
@@ -59,17 +59,22 @@ const { title, activeNav = 'dashboard' } = Astro.props;
             <span class="icon"><Icon name="tag" size={20} /></span>
             Tags
           </a>
+          <a href="/admin/pages/about" class:list={[activeNav === 'pages' && 'active']}>
+            <span class="icon"><Icon name="page" size={20} /></span>
+            About Page
+          </a>
         </nav>
         <div class="sidebar-footer">
-          <a href="/" class="view-site"><Icon name="arrow-left" size={14} /> View Site</a>
+          <a href="/" class="view-site"><Icon name="arrow-left" size={14} /> back to site</a>
           <button id="logout-btn" class="logout-btn">Logout</button>
         </div>
       </aside>
 
       <div class="main-content">
-        <header class="top-bar">
-          <button class="mobile-menu-toggle" aria-label="Toggle menu"><Icon name="menu" size={24} /></button>
-          <h1 class="page-title">{title}</h1>
+        <header class="mobile-bar">
+          <button class="mobile-menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+            <Icon name="menu" size={24} />
+          </button>
         </header>
 
         <main class="content">
@@ -103,7 +108,8 @@ const { title, activeNav = 'dashboard' } = Astro.props;
       const menuToggle = document.querySelector('.mobile-menu-toggle');
       const sidebar = document.querySelector('.sidebar');
       menuToggle?.addEventListener('click', () => {
-        sidebar?.classList.toggle('open');
+        const open = sidebar?.classList.toggle('open');
+        menuToggle.setAttribute('aria-expanded', String(!!open));
       });
 
       // Custom listbox selects (components/CustomSelect.astro)
@@ -123,6 +129,7 @@ const { title, activeNav = 'dashboard' } = Astro.props;
     /* Design tokens (colors, fonts, color-scheme) come from styles/theme.css;
        dark mode follows prefers-color-scheme just like the public site. */
     --sidebar-width: 240px;
+    --mobile-bar-height: 40px;
     --color-sidebar: #1a1a1a;
     --color-sidebar-text: #e0e0e0;
     --color-sidebar-hover: #2a2a2a;
@@ -246,31 +253,26 @@ const { title, activeNav = 'dashboard' } = Astro.props;
 
   .main-content {
     flex: 1;
+    /* Flex items default to min-width:auto, which lets a wide child (e.g. the
+       posts table) stretch the whole admin past the viewport on mobile.
+       min-width:0 keeps the column at the available width; wide content
+       scrolls inside its own overflow-x container instead. */
+    min-width: 0;
     margin-left: var(--sidebar-width);
     display: flex;
     flex-direction: column;
   }
 
-  .top-bar {
-    background: var(--color-surface-raised);
-    padding: 1rem 2rem;
-    border-bottom: 1px solid var(--color-border);
-    display: flex;
-    align-items: center;
-    gap: 1rem;
+  .mobile-bar {
+    display: none;
   }
 
   .mobile-menu-toggle {
-    display: none;
     background: none;
     border: none;
     cursor: pointer;
     color: var(--color-text);
-  }
-
-  .page-title {
-    font-size: 1.5rem;
-    font-weight: 600;
+    padding: 0.25rem;
   }
 
   .content {
@@ -283,6 +285,14 @@ const { title, activeNav = 'dashboard' } = Astro.props;
     .sidebar {
       transform: translateX(-100%);
       transition: transform 0.3s;
+      /* Start below the mobile bar so the hamburger stays tappable as a
+         close button while the drawer is open. Size to the real (dynamic)
+         viewport height so the drawer fits the device on mobile browsers
+         whose 100vh overflows behind the URL bar — no inner scroll. */
+      top: var(--mobile-bar-height);
+      height: calc(100vh - var(--mobile-bar-height));
+      height: calc(100dvh - var(--mobile-bar-height));
+      overflow-y: hidden;
       z-index: 1000;
     }
 
@@ -294,8 +304,16 @@ const { title, activeNav = 'dashboard' } = Astro.props;
       margin-left: 0;
     }
 
-    .mobile-menu-toggle {
-      display: block;
+    .mobile-bar {
+      display: flex;
+      align-items: center;
+      height: var(--mobile-bar-height);
+      background: var(--color-surface-raised);
+      padding: 0 0.75rem;
+      border-bottom: 1px solid var(--color-border);
+      position: sticky;
+      top: 0;
+      z-index: 1001;
     }
 
     .content {

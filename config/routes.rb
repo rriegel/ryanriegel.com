@@ -33,6 +33,7 @@ Rails.application.routes.draw do
       resources :posts, only: [ :index, :show, :create, :update, :destroy ], param: :slug
       resources :categories, only: [ :index, :show, :create, :update, :destroy ], param: :slug
       resources :tags, only: [ :index, :show, :create, :update, :destroy ], param: :slug
+      resources :pages, only: [ :show, :update ], param: :slug
     end
   end
 end

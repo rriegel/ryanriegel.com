@@ -1,4 +1,6 @@
 class Post < ApplicationRecord
+  include SanitizableBody
+
   belongs_to :category, optional: true
   has_many :post_tags, dependent: :destroy
   has_many :tags, through: :post_tags
@@ -14,7 +16,6 @@ class Post < ApplicationRecord
   enum :status, { draft: 0, published: 1 }
 
   before_validation :generate_slug, on: :create
-  before_save :sanitize_body
 
   scope :published, -> { where(status: :published) }
   scope :drafts, -> { where(status: :draft) }
@@ -34,27 +35,6 @@ class Post < ApplicationRecord
       counter += 1
     end
     self.slug = candidate
-  end
-
-  def sanitize_body
-    return unless body_changed?
-    # Strip dangerous HTML tags while allowing safe formatting and media
-    self.body = ActionController::Base.helpers.sanitize(
-      body,
-      tags: %w[
-        p br strong em u h1 h2 h3 h4 h5 h6 ul ol li a img blockquote code pre span div hr
-        video audio source iframe
-      ],
-      # sanitize's `attributes:` option takes a FLAT list applied to all
-      # tags — a per-tag hash is silently ignored, which stripped every
-      # attribute (img src/alt/class) from stored bodies. Protocol safety
-      # (javascript: URLs etc.) stays enforced by rails-html-sanitizer's
-      # default URI filter.
-      attributes: %w[
-        href src alt title class controls poster width height frameborder
-        allowfullscreen allow type loading data-embed
-      ]
-    )
   end
 
   def acceptable_cover_image
