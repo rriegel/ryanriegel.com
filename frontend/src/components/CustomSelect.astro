@@ -1,0 +1,56 @@
+---
+import Icon from './Icon.astro';
+
+interface Option {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  /** id/name of the hidden input that carries the selected value. */
+  id: string;
+  name?: string;
+  /** Visible label, also used as the accessible name. */
+  label: string;
+  options: Option[];
+  selected?: string;
+  /** Visually hide the label (still announced for screen readers). */
+  hideLabel?: boolean;
+}
+
+const { id, name, label, options, selected = '', hideLabel = false } = Astro.props;
+
+const selectedOption = options.find((option) => option.value === selected) ?? options[0];
+const selectedValue = selectedOption?.value ?? '';
+---
+
+<div class="custom-select-field" data-custom-select data-select-id={id}>
+  <span class:list={['custom-select-label', { 'sr-only': hideLabel }]} id={`${id}-label`}>{label}</span>
+  <div class="custom-select">
+    <button
+      type="button"
+      class="custom-select-button"
+      aria-haspopup="listbox"
+      aria-expanded="false"
+      aria-labelledby={`${id}-label ${id}-value`}
+    >
+      <span class="custom-select-value" id={`${id}-value`}>{selectedOption?.label ?? ''}</span>
+      <Icon name="chevron-down" size={14} class="chevron" />
+    </button>
+    <ul class="custom-select-panel" role="listbox" aria-labelledby={`${id}-label`} hidden>
+      {options.map((option) => (
+        <li
+          class="custom-select-option"
+          role="option"
+          tabindex="-1"
+          data-value={option.value}
+          aria-selected={option.value === selectedValue ? 'true' : 'false'}
+        >
+          <span>{option.label}</span>
+          <Icon name="check" size={14} class="check" />
+        </li>
+      ))}
+    </ul>
+  </div>
+  <input type="hidden" class="custom-select-input" id={id} name={name} value={selectedValue} />
+</div>

@@ -2,6 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { hasAuthCookie, getAuthToken } from '../../lib/admin-auth';
 import Icon from '../../components/Icon.astro';
+import CustomSelect from '../../components/CustomSelect.astro';
 import type { PostsResponse } from '../../lib/api';
 
 // Auth check — redirect to login if no cookie
@@ -88,18 +89,30 @@ const meta = postsData?.meta;
     <!-- Toolbar -->
     <div class="toolbar">
       <div class="filters">
-        <select id="status-filter">
-          <option value="all" selected={status === 'all'}>All Statuses</option>
-          <option value="published" selected={status === 'published'}>Published</option>
-          <option value="draft" selected={status === 'draft'}>Drafts</option>
-        </select>
-        <select id="sort-select">
-          <option value="created_at-desc" selected={sortBy === 'created_at' && sortDir === 'desc'}>Newest First</option>
-          <option value="created_at-asc" selected={sortBy === 'created_at' && sortDir === 'asc'}>Oldest First</option>
-          <option value="title-asc" selected={sortBy === 'title' && sortDir === 'asc'}>Title A–Z</option>
-          <option value="title-desc" selected={sortBy === 'title' && sortDir === 'desc'}>Title Z–A</option>
-          <option value="published_at-desc" selected={sortBy === 'published_at' && sortDir === 'desc'}>Recently Published</option>
-        </select>
+        <CustomSelect
+          id="status-filter"
+          label="Status"
+          hideLabel
+          selected={status}
+          options={[
+            { value: 'all', label: 'All Statuses' },
+            { value: 'published', label: 'Published' },
+            { value: 'draft', label: 'Drafts' },
+          ]}
+        />
+        <CustomSelect
+          id="sort-select"
+          label="Sort"
+          hideLabel
+          selected={`${sortBy}-${sortDir}`}
+          options={[
+            { value: 'created_at-desc', label: 'Newest First' },
+            { value: 'created_at-asc', label: 'Oldest First' },
+            { value: 'title-asc', label: 'Title A–Z' },
+            { value: 'title-desc', label: 'Title Z–A' },
+            { value: 'published_at-desc', label: 'Recently Published' },
+          ]}
+        />
       </div>
       <a href="/admin/posts/new" class="btn-primary">+ New Post</a>
     </div>
@@ -198,8 +211,8 @@ const meta = postsData?.meta;
   // (see astro.config.mjs) from any browsing host.
 
   // Filter/sort changes → navigate with query params
-  const statusFilter = document.getElementById('status-filter') as HTMLSelectElement;
-  const sortSelect = document.getElementById('sort-select') as HTMLSelectElement;
+  const statusFilter = document.getElementById('status-filter') as HTMLInputElement;
+  const sortSelect = document.getElementById('sort-select') as HTMLInputElement;
 
   function applyFilters() {
     const [sortBy, sortDir] = sortSelect.value.split('-');
@@ -279,7 +292,7 @@ const meta = postsData?.meta;
   }
 
   .stat-card {
-    background: white;
+    background: var(--color-surface-raised);
     padding: 1.25rem;
     border-radius: 8px;
     border: 1px solid var(--color-border);
@@ -308,23 +321,19 @@ const meta = postsData?.meta;
 
   .filters {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
   }
 
-  .filters select {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-    font-size: 0.875rem;
-    background: white;
-    cursor: pointer;
+  .filters .custom-select {
+    min-width: 10rem;
   }
 
   .btn-primary {
     display: inline-block;
     padding: 0.5rem 1rem;
-    background: var(--color-link);
-    color: white;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
     text-decoration: none;
     border-radius: 4px;
     font-size: 0.875rem;
@@ -333,21 +342,21 @@ const meta = postsData?.meta;
   }
 
   .btn-primary:hover {
-    background: var(--color-link-hover);
-    color: white;
+    background: var(--color-accent-hover);
+    color: var(--color-on-accent);
   }
 
   .error-banner {
-    background: #fee;
-    color: var(--color-error, #dc3545);
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
     padding: 0.75rem 1rem;
     border-radius: 4px;
     margin-bottom: 1rem;
-    border: 1px solid #fcc;
+    border: 1px solid var(--color-danger-border);
   }
 
   .table-wrapper {
-    background: white;
+    background: var(--color-surface-raised);
     border-radius: 8px;
     border: 1px solid var(--color-border);
     overflow-x: auto;
@@ -367,7 +376,7 @@ const meta = postsData?.meta;
     letter-spacing: 0.05em;
     color: var(--color-text-muted);
     border-bottom: 1px solid var(--color-border);
-    background: #fafafa;
+    background: var(--color-surface);
   }
 
   .post-table td {
@@ -400,13 +409,13 @@ const meta = postsData?.meta;
   }
 
   .status-published {
-    background: #d4edda;
-    color: #155724;
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
   }
 
   .status-draft {
-    background: #fff3cd;
-    color: #856404;
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
   }
 
   .actions {
@@ -430,7 +439,7 @@ const meta = postsData?.meta;
   }
 
   .delete-btn {
-    color: #dc3545;
+    color: var(--color-danger-text);
   }
 
   .empty-state {
@@ -488,7 +497,7 @@ const meta = postsData?.meta;
 
   .modal-content {
     position: relative;
-    background: white;
+    background: var(--color-surface-raised);
     padding: 2rem;
     border-radius: 8px;
     max-width: 400px;
@@ -514,7 +523,8 @@ const meta = postsData?.meta;
 
   .btn-secondary {
     padding: 0.5rem 1rem;
-    background: white;
+    background: var(--color-surface-raised);
+    color: var(--color-text);
     border: 1px solid var(--color-border);
     border-radius: 4px;
     cursor: pointer;
@@ -523,13 +533,13 @@ const meta = postsData?.meta;
   }
 
   .btn-secondary:hover {
-    background: #f5f5f5;
+    background: var(--color-surface-hover);
   }
 
   .btn-danger {
     padding: 0.5rem 1rem;
-    background: #dc3545;
-    color: white;
+    background: var(--color-danger);
+    color: var(--color-on-accent);
     border: none;
     border-radius: 4px;
     cursor: pointer;
@@ -538,7 +548,7 @@ const meta = postsData?.meta;
   }
 
   .btn-danger:hover:not(:disabled) {
-    background: #c82333;
+    background: var(--color-danger-hover);
   }
 
   .btn-danger:disabled {
