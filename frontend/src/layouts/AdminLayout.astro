@@ -5,7 +5,7 @@ import Icon from '../components/Icon.astro';
 
 interface Props {
   title: string;
-  activeNav?: 'dashboard' | 'categories' | 'tags';
+  activeNav?: 'dashboard' | 'categories' | 'tags' | 'pages';
 }
 
 const { title, activeNav = 'dashboard' } = Astro.props;
@@ -58,6 +58,10 @@ const { title, activeNav = 'dashboard' } = Astro.props;
           <a href="/admin/tags" class:list={[activeNav === 'tags' && 'active']}>
             <span class="icon"><Icon name="tag" size={20} /></span>
             Tags
+          </a>
+          <a href="/admin/pages/about" class:list={[activeNav === 'pages' && 'active']}>
+            <span class="icon"><Icon name="page" size={20} /></span>
+            About Page
           </a>
         </nav>
         <div class="sidebar-footer">
