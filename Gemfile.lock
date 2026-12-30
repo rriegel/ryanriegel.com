@@ -177,7 +177,7 @@ GEM
       activesupport (>= 6.1)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
-    image_processing (2.3.1)
+    image_processing (2.3.3)
     io-console (0.9.6)
     irb (1.19.0)
       pp (>= 0.6.0)
@@ -459,7 +459,7 @@ DEPENDENCIES
   dotenv-rails
   factory_bot_rails
   faker
-  image_processing (~> 2.2)
+  image_processing (~> 2.3)
   kamal
   pg (~> 1.7)
   puma (>= 5.0)
