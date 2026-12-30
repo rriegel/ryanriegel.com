@@ -253,6 +253,11 @@ const { title, activeNav = 'dashboard' } = Astro.props;
 
   .main-content {
     flex: 1;
+    /* Flex items default to min-width:auto, which lets a wide child (e.g. the
+       posts table) stretch the whole admin past the viewport on mobile.
+       min-width:0 keeps the column at the available width; wide content
+       scrolls inside its own overflow-x container instead. */
+    min-width: 0;
     margin-left: var(--sidebar-width);
     display: flex;
     flex-direction: column;
@@ -281,9 +286,13 @@ const { title, activeNav = 'dashboard' } = Astro.props;
       transform: translateX(-100%);
       transition: transform 0.3s;
       /* Start below the mobile bar so the hamburger stays tappable as a
-         close button while the drawer is open. */
+         close button while the drawer is open. Size to the real (dynamic)
+         viewport height so the drawer fits the device on mobile browsers
+         whose 100vh overflows behind the URL bar — no inner scroll. */
       top: var(--mobile-bar-height);
       height: calc(100vh - var(--mobile-bar-height));
+      height: calc(100dvh - var(--mobile-bar-height));
+      overflow-y: hidden;
       z-index: 1000;
     }
 
