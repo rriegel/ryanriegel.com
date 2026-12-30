@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import Icon from '../../../components/Icon.astro';
+import CustomSelect from '../../../components/CustomSelect.astro';
 import { hasAuthCookie } from '../../../lib/admin-auth';
 
 // Auth check — redirect to login if no cookie
@@ -33,17 +34,24 @@ if (!hasAuthCookie(Astro)) {
           <input type="text" id="slug" name="slug" placeholder="my-post-slug" />
         </div>
         <div class="form-group">
-          <label for="category">Category</label>
-          <select id="category" name="category_id">
-            <option value="">— None —</option>
-          </select>
+          <CustomSelect
+            id="category"
+            name="category_id"
+            label="Category"
+            options={[{ value: '', label: '— None —' }]}
+          />
         </div>
         <div class="form-group">
-          <label for="status">Status</label>
-          <select id="status" name="status">
-            <option value="draft">Draft</option>
-            <option value="published">Published</option>
-          </select>
+          <CustomSelect
+            id="status"
+            name="status"
+            label="Status"
+            selected="draft"
+            options={[
+              { value: 'draft', label: 'Draft' },
+              { value: 'published', label: 'Published' },
+            ]}
+          />
         </div>
       </div>
 
@@ -92,6 +100,7 @@ if (!hasAuthCookie(Astro)) {
     ApiError,
     type PostFormData,
   } from '../../../lib/post-form';
+  import { setCustomSelectOptions } from '../../../lib/custom-select';
   import { generateSlug } from '../../../lib/utils';
 
   const mount = document.querySelector('.editor-page[data-mode="new"]');
@@ -99,7 +108,7 @@ if (!hasAuthCookie(Astro)) {
     const form = document.getElementById('post-form') as HTMLFormElement;
     const titleInput = document.getElementById('title') as HTMLInputElement;
     const slugInput = document.getElementById('slug') as HTMLInputElement;
-    const categorySelect = document.getElementById('category') as HTMLSelectElement;
+    const categorySelect = document.getElementById('category') as HTMLInputElement;
     const excerptInput = document.getElementById('excerpt') as HTMLTextAreaElement;
     const errorDiv = document.getElementById('form-error') as HTMLElement;
     const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
@@ -137,12 +146,10 @@ if (!hasAuthCookie(Astro)) {
     fetch('/api/v1/categories', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : []))
       .then((cats: { id: number; name: string }[]) => {
-        for (const c of cats) {
-          const opt = document.createElement('option');
-          opt.value = String(c.id);
-          opt.textContent = c.name;
-          categorySelect.appendChild(opt);
-        }
+        setCustomSelectOptions(categorySelect, [
+          { value: '', label: '— None —' },
+          ...cats.map((c) => ({ value: String(c.id), label: c.name })),
+        ]);
       })
       .catch(() => {/* category list is optional */});
 
@@ -257,7 +264,7 @@ if (!hasAuthCookie(Astro)) {
   }
 
   .post-form {
-    background: white;
+    background: var(--color-surface-raised);
     padding: 1.5rem;
     border-radius: 8px;
     border: 1px solid var(--color-border);
@@ -284,9 +291,9 @@ if (!hasAuthCookie(Astro)) {
   }
 
   .form-error {
-    background: #fee;
-    color: var(--color-error);
-    border: 1px solid #fcc;
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border: 1px solid var(--color-danger-border);
     padding: 0.75rem;
     border-radius: 4px;
     margin-bottom: 1rem;

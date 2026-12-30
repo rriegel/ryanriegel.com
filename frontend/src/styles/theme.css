@@ -1,0 +1,87 @@
+/* Shared design tokens for ryanriegel.com.
+   Imported by the public Layout.astro and the admin layouts (AdminLayout,
+   login page) so both sides of the site follow the same light/dark palette.
+   Dark mode follows the OS/browser preference — no toggle, no JS. */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-mono: 'Courier New', Courier, monospace;
+  --color-bg: #ffffff;
+  --color-text: #1a1a1a;
+  --color-text-muted: #666666;
+  --color-border: #e0e0e0;
+  --color-link: #0066cc;
+  --color-link-hover: #0052a3;
+  /* Surfaces: code blocks, filter bar, tag pills, dropdown panels. */
+  --color-surface: #fafafa;
+  --color-surface-raised: #ffffff;
+  --color-surface-hover: #f0f0f0;
+  --color-code-bg: #f5f5f5;
+  --color-tag-bg: #f0f0f0;
+  --color-tag-hover: #e0e0e0;
+  --color-error: #cc0000;
+  --color-error-bg: #fff0f0;
+  --color-error-border: #fcc;
+  --color-warning: #b45309;
+  --color-warning-bg: #fff3cd;
+  --color-warning-text: #664d03;
+  --color-warning-border: #ffe69c;
+
+  /* Admin/extended semantics derived from the same palette. */
+  /* Filled accent (buttons, active nav): same blue as links, readable with white text. */
+  --color-accent: #0066cc;
+  --color-accent-hover: #0052a3;
+  --color-on-accent: #ffffff;
+  --color-success: #16a34a;
+  --color-success-hover: #15803d;
+  --color-success-bg: #d4edda;
+  --color-success-text: #155724;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-text: #dc2626;
+  --color-danger-bg: #fee;
+  --color-danger-border: #fcc;
+  --color-editor-active-bg: #e0e9f7;
+  --color-editor-active-border: #b8cff2;
+  color-scheme: light dark;
+}
+
+/* Dark mode follows the OS/browser preference — no toggle, no JS. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1e1e1e;
+    --color-text: #ffffff;
+    --color-text-muted: #a3a3a3;
+    --color-border: #3a3a3a;
+    --color-link: #6cb6ff;
+    --color-link-hover: #9ccdff;
+    --color-surface: #262626;
+    --color-surface-raised: #2a2a2a;
+    --color-surface-hover: #333333;
+    --color-code-bg: #2a2a2a;
+    --color-tag-bg: #2f2f2f;
+    --color-tag-hover: #3d3d3d;
+    --color-error: #ff8a8a;
+    --color-error-bg: #3a1f1f;
+    --color-error-border: #6b2f2f;
+    --color-warning: #fbbf24;
+    --color-warning-bg: #3a3218;
+    --color-warning-text: #f0d9a0;
+    --color-warning-border: #6b5a2a;
+
+    --color-accent: #2563eb;
+    --color-accent-hover: #1d4ed8;
+    --color-on-accent: #ffffff;
+    --color-success: #15803d;
+    --color-success-hover: #166534;
+    --color-success-bg: #1c3a28;
+    --color-success-text: #a3e4b5;
+    --color-danger: #b91c1c;
+    --color-danger-hover: #991b1b;
+    --color-danger-text: #f87171;
+    --color-danger-bg: #3a1f1f;
+    --color-danger-border: #6b2f2f;
+    --color-editor-active-bg: #1e3a5f;
+    --color-editor-active-border: #2f4f7a;
+  }
+}

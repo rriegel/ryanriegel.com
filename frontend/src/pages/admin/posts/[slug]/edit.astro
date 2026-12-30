@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import Icon from '../../../../components/Icon.astro';
+import CustomSelect from '../../../../components/CustomSelect.astro';
 import { hasAuthCookie } from '../../../../lib/admin-auth';
 
 const API_BASE = import.meta.env.API_URL || 'http://localhost:3000';
@@ -107,17 +108,24 @@ if (!post && !loadError) {
             <div id="slug-note" class="slug-note" hidden></div>
           </div>
           <div class="form-group">
-            <label for="category">Category</label>
-            <select id="category" name="category_id">
-              <option value="">— None —</option>
-            </select>
+            <CustomSelect
+              id="category"
+              name="category_id"
+              label="Category"
+              options={[{ value: '', label: '— None —' }]}
+            />
           </div>
           <div class="form-group">
-            <label for="status">Status</label>
-            <select id="status" name="status">
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-            </select>
+            <CustomSelect
+              id="status"
+              name="status"
+              label="Status"
+              selected={post.status}
+              options={[
+                { value: 'draft', label: 'Draft' },
+                { value: 'published', label: 'Published' },
+              ]}
+            />
           </div>
         </div>
 
@@ -166,6 +174,7 @@ if (!post && !loadError) {
     ApiError,
     type PostFormData,
   } from '../../../../lib/post-form';
+  import { setCustomSelectOptions } from '../../../../lib/custom-select';
   import { generateSlug } from '../../../../lib/utils';
 
   // Same-origin relative paths — requests ride the Astro proxy
@@ -178,8 +187,8 @@ if (!post && !loadError) {
     const form = document.getElementById('post-form') as HTMLFormElement;
     const titleInput = document.getElementById('title') as HTMLInputElement;
     const slugInput = document.getElementById('slug') as HTMLInputElement;
-    const categorySelect = document.getElementById('category') as HTMLSelectElement;
-    const statusSelect = document.getElementById('status') as HTMLSelectElement;
+    const categorySelect = document.getElementById('category') as HTMLInputElement;
+    const statusSelect = document.getElementById('status') as HTMLInputElement;
     const excerptInput = document.getElementById('excerpt') as HTMLTextAreaElement;
     const errorDiv = document.getElementById('form-error') as HTMLElement;
     const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
@@ -212,7 +221,6 @@ if (!post && !loadError) {
     // Pre-populate fields
     titleInput.value = formData.title;
     slugInput.value = formData.slug;
-    statusSelect.value = formData.status;
     excerptInput.value = formData.excerpt;
 
     titleInput.addEventListener('input', () => {
@@ -246,14 +254,15 @@ if (!post && !loadError) {
     fetch('/api/v1/categories', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : []))
       .then((cats: { id: number; name: string }[]) => {
-        for (const c of cats) {
-          const opt = document.createElement('option');
-          opt.value = String(c.id);
-          opt.textContent = c.name;
-          if (c.name === currentCategoryName) opt.selected = true;
-          categorySelect.appendChild(opt);
-        }
-        categorySelect.value = categorySelect.value; // keep "" default if none matched
+        const match = cats.find((c) => c.name === currentCategoryName);
+        setCustomSelectOptions(
+          categorySelect,
+          [
+            { value: '', label: '— None —' },
+            ...cats.map((c) => ({ value: String(c.id), label: c.name })),
+          ],
+          match ? String(match.id) : ''
+        );
       })
       .catch(() => {/* category list is optional */});
 
@@ -392,7 +401,7 @@ if (!post && !loadError) {
   }
 
   .post-form {
-    background: white;
+    background: var(--color-surface-raised);
     padding: 1.5rem;
     border-radius: 8px;
     border: 1px solid var(--color-border);
@@ -416,17 +425,17 @@ if (!post && !loadError) {
   }
 
   .warning-hint {
-    color: #b45309;
+    color: var(--color-warning);
   }
 
   .slug-note {
-    color: #b45309;
+    color: var(--color-warning);
     font-size: 0.8rem;
     margin-top: 0.25rem;
   }
 
   .load-error {
-    background: white;
+    background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
     border-radius: 8px;
     padding: 2rem;
@@ -434,9 +443,9 @@ if (!post && !loadError) {
   }
 
   .form-error {
-    background: #fee;
-    color: var(--color-error);
-    border: 1px solid #fcc;
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border: 1px solid var(--color-danger-border);
     padding: 0.75rem;
     border-radius: 4px;
     margin-bottom: 1rem;

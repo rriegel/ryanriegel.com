@@ -304,14 +304,16 @@ if (!hasAuthCookie(Astro)) {
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--color-border);
     border-radius: 4px;
+    background: var(--color-bg);
+    color: var(--color-text);
     font-size: 0.875rem;
     min-width: 220px;
   }
 
   .btn-primary {
     padding: 0.5rem 1rem;
-    background: var(--color-link);
-    color: white;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
     border: none;
     border-radius: 4px;
     font-size: 0.875rem;
@@ -320,20 +322,20 @@ if (!hasAuthCookie(Astro)) {
   }
 
   .btn-primary:hover {
-    background: var(--color-link-hover);
+    background: var(--color-accent-hover);
   }
 
   .error-banner {
-    background: #fee;
-    color: var(--color-error, #dc3545);
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
     padding: 0.75rem 1rem;
     border-radius: 4px;
     margin-bottom: 1rem;
-    border: 1px solid #fcc;
+    border: 1px solid var(--color-danger-border);
   }
 
   .table-wrapper {
-    background: white;
+    background: var(--color-surface-raised);
     border-radius: 8px;
     border: 1px solid var(--color-border);
     overflow-x: auto;
@@ -353,7 +355,7 @@ if (!hasAuthCookie(Astro)) {
     letter-spacing: 0.05em;
     color: var(--color-text-muted);
     border-bottom: 1px solid var(--color-border);
-    background: #fafafa;
+    background: var(--color-surface);
   }
 
   .tax-table td {
@@ -371,6 +373,8 @@ if (!hasAuthCookie(Astro)) {
     padding: 0.375rem 0.5rem;
     border: 1px solid var(--color-link);
     border-radius: 4px;
+    background: var(--color-bg);
+    color: var(--color-text);
     font-size: 0.875rem;
   }
 
@@ -395,7 +399,7 @@ if (!hasAuthCookie(Astro)) {
   }
 
   .delete-btn {
-    color: #dc3545;
+    color: var(--color-danger-text);
   }
 
   .empty-state {
@@ -426,7 +430,7 @@ if (!hasAuthCookie(Astro)) {
 
   .modal-content {
     position: relative;
-    background: white;
+    background: var(--color-surface-raised);
     padding: 2rem;
     border-radius: 8px;
     max-width: 420px;
@@ -448,7 +452,7 @@ if (!hasAuthCookie(Astro)) {
 
   .btn-secondary {
     padding: 0.5rem 1rem;
-    background: #eee;
+    background: var(--color-surface-hover);
     color: var(--color-text);
     border: none;
     border-radius: 4px;
@@ -458,11 +462,15 @@ if (!hasAuthCookie(Astro)) {
 
   .btn-danger {
     padding: 0.5rem 1rem;
-    background: #dc3545;
-    color: white;
+    background: var(--color-danger);
+    color: var(--color-on-accent);
     border: none;
     border-radius: 4px;
     font-size: 0.875rem;
     cursor: pointer;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-danger-hover);
   }
 </style>
