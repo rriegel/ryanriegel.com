@@ -82,6 +82,25 @@ RSpec.describe "API::Pages", type: :request do
       expect(page_record.reload.title).to eq("Someone Else")
     end
 
+    it "returns 409 when the row changes between load and save (StaleObjectError)" do
+      token = login_and_get_token
+      # Simulate a concurrent write landing after the before_action loaded the
+      # record: the controller holds an instance at lock_version 0 while the DB
+      # row is already at 1, so @page.update raises StaleObjectError even
+      # though the client's posted lock_version matches the DB row.
+      stale_page = Page.find_by!(slug: "about")
+      Page.where(id: stale_page.id).update_all(title: "Concurrent", lock_version: 1)
+      allow(Page).to receive(:find_by!).with(slug: "about").and_return(stale_page)
+
+      patch "/api/v1/pages/about",
+            params: { page: { title: "Mine", body: "<p>x</p>", lock_version: 1 } },
+            headers: auth_headers(token), as: :json
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body["error"]).to eq("This page has been modified in another tab. Please reload and try again.")
+      expect(page_record.reload.title).to eq("Concurrent")
+    end
+
     it "returns 422 for a blank body" do
       token = login_and_get_token
       patch "/api/v1/pages/about",
