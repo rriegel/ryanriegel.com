@@ -160,3 +160,22 @@ export async function getCategories(): Promise<Category[]> {
 export async function getTags(): Promise<Tag[]> {
   return fetchApi<Tag[]>('/api/v1/tags');
 }
+
+export interface Page {
+  id: number;
+  slug: string;
+  title: string;
+  body: string;
+  lock_version: number;
+  updated_at: string;
+}
+
+export async function getPage(slug: string): Promise<Page> {
+  const res = await fetch(`${API_BASE}/api/v1/pages/${encodeURIComponent(slug)}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new Error(`API error: ${res.status} ${res.statusText}`);
+  }
+  return res.json() as Promise<Page>;
+}

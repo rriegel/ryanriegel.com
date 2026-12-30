@@ -1,11 +1,60 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getPage, type Page } from '../lib/api';
+import { resolvePageContent } from '../lib/page-content';
+
+let page: Page | null = null;
+try {
+  page = await getPage('about');
+} catch {
+  page = null; // API down or row missing — fall back to the static copy
+}
+
+const { title, body } = resolvePageContent(page);
 ---
 
-<Layout title="About">
-  <h1>About</h1>
-  <p>This project was inspired by a few different things:</p>
-  <p>1. My growing disdain for the big social media apps</p>
-  <p>2. Wanting to recreate an old internet experience</p>
-  <p>3. Other nerdy reasons that I'll probably write posts about!</p>
+<Layout title={title}>
+  <h1>{title}</h1>
+  <div class="content" set:html={body} />
 </Layout>
+
+<style>
+  /* Mirrors articles/[slug].astro content styles so editor media renders correctly. */
+  .content {
+    line-height: 1.8;
+  }
+
+  .content :global(img),
+  .content :global(video) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+
+  .content :global(audio) {
+    width: 100%;
+    margin: 1.5rem 0;
+  }
+
+  .content :global(iframe) {
+    max-width: 100%;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+    border: none;
+  }
+
+  .content :global(blockquote) {
+    border-left: 3px solid var(--color-border);
+    padding-left: 1rem;
+    margin: 1.5rem 0;
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+
+  .content :global(ul),
+  .content :global(ol) {
+    margin-left: 1.5rem;
+    margin-bottom: 1rem;
+  }
+</style>
