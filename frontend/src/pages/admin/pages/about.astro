@@ -1,0 +1,232 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import { hasAuthCookie } from '../../../lib/admin-auth';
+import type { Page } from '../../../lib/api';
+
+if (!hasAuthCookie(Astro)) {
+  return Astro.redirect('/admin/login');
+}
+
+const API_BASE = import.meta.env.API_URL || 'http://localhost:3000';
+const cookieHeader = Astro.request.headers.get('cookie') || '';
+
+let page: Page | null = null;
+let loadError: string | null = null;
+
+try {
+  const res = await fetch(`${API_BASE}/api/v1/pages/about`, {
+    headers: { Cookie: cookieHeader },
+  });
+  if (res.status === 401) {
+    Astro.cookies.delete('auth_token', { path: '/' });
+    return Astro.redirect('/admin/login');
+  }
+  if (!res.ok) {
+    loadError = `Failed to load page (${res.status})`;
+  } else {
+    page = (await res.json()) as Page;
+  }
+} catch {
+  loadError = 'Could not connect to the API server';
+}
+---
+
+<AdminLayout title="About Page" activeNav="pages">
+  <style is:global>
+    @import '../../../styles/admin-editor.css';
+  </style>
+  {loadError ? (
+    <div class="editor-page">
+      <div class="load-error" role="alert">
+        <p>{loadError}</p>
+        <a href="/admin" class="btn-primary"><Icon name="arrow-left" size={14} /> Back to Dashboard</a>
+      </div>
+    </div>
+  ) : page ? (
+    <div
+      class="editor-page"
+      data-slug={page.slug}
+      data-lock-version={page.lock_version}
+      data-initial-title={page.title}
+      data-initial-body={page.body}
+    >
+      <header class="editor-header">
+        <h2>About Page</h2>
+        <div class="header-actions">
+          <a href="/about" class="btn-secondary" target="_blank" rel="noopener">
+            View about <Icon name="arrow-up-right" size={14} />
+          </a>
+        </div>
+      </header>
+
+      <form id="page-form" class="post-form">
+        <div class="form-group">
+          <label for="title">Page title</label>
+          <input type="text" id="title" name="title" required />
+        </div>
+
+        <div class="form-group">
+          <label>Body</label>
+          <div id="post-editor-mount"></div>
+        </div>
+
+        <div id="form-error" class="form-error" hidden></div>
+
+        <div class="editor-actions">
+          <button type="submit" id="save-btn" class="btn-primary">Save</button>
+          <span id="saving-indicator" class="saving" hidden>Saving…</span>
+          <span id="saved-indicator" class="saving" hidden>Saved</span>
+        </div>
+      </form>
+    </div>
+  ) : null}
+</AdminLayout>
+
+<script>
+  import { createRoot } from 'react-dom/client';
+  import { createElement } from 'react';
+  import PostEditor from '../../../components/editor/PostEditor';
+  import { updatePage } from '../../../lib/page-form';
+  import { ApiError } from '../../../lib/post-form';
+
+  const mount = document.querySelector('.editor-page[data-slug]') as HTMLElement | null;
+  if (mount) {
+    const slug = mount.dataset.slug as string;
+    // Track the lock version across saves: the PATCH response returns the
+    // bumped version, and consecutive saves from this tab must send it or
+    // they self-conflict with 409.
+    let lockVersion = Number(mount.dataset.lockVersion || '0');
+    let bodyHtml = mount.dataset.initialBody || '';
+
+    const form = document.getElementById('page-form') as HTMLFormElement;
+    const titleInput = document.getElementById('title') as HTMLInputElement;
+    const errorDiv = document.getElementById('form-error') as HTMLElement;
+    const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
+    const savingIndicator = document.getElementById('saving-indicator') as HTMLElement;
+    const savedIndicator = document.getElementById('saved-indicator') as HTMLElement;
+
+    titleInput.value = mount.dataset.initialTitle || '';
+
+    const setError = (msg: string | null) => {
+      if (msg) {
+        errorDiv.textContent = msg;
+        errorDiv.hidden = false;
+      } else {
+        errorDiv.hidden = true;
+      }
+    };
+
+    const editorRoot = createRoot(document.getElementById('post-editor-mount')!);
+    editorRoot.render(
+      createElement(PostEditor, {
+        initialContent: bodyHtml,
+        onChange: (html: string) => {
+          bodyHtml = html;
+        },
+      })
+    );
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = titleInput.value.trim();
+      if (!title) {
+        setError('Title is required.');
+        return;
+      }
+      if (!bodyHtml || bodyHtml === '<p></p>') {
+        setError('Page body is required.');
+        return;
+      }
+
+      setError(null);
+      savedIndicator.hidden = true;
+      saveBtn.disabled = true;
+      savingIndicator.hidden = false;
+      try {
+        const saved = await updatePage(slug, {
+          page: { title, body: bodyHtml, lock_version: lockVersion },
+        });
+        lockVersion = saved.lock_version;
+        savedIndicator.hidden = false;
+      } catch (err) {
+        if (err instanceof ApiError) {
+          setError(err.errors?.join(' · ') || err.message);
+        } else {
+          setError('Connection error. Please try again.');
+        }
+      } finally {
+        saveBtn.disabled = false;
+        savingIndicator.hidden = true;
+      }
+    });
+  }
+</script>
+
+<style>
+  .editor-page {
+    max-width: 900px;
+  }
+
+  .editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .post-form {
+    background: var(--color-surface-raised);
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+  }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+
+  .load-error {
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .form-error {
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border: 1px solid var(--color-danger-border);
+    padding: 0.75rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .saving {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+</style>
