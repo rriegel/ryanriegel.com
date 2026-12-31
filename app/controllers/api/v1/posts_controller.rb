@@ -65,7 +65,7 @@ class Api::V1::PostsController < ApplicationController
 
   def create
     @post = Post.new(post_params)
-    attach_cover_image_from_signed_id(@post)
+    apply_cover_image_changes(@post)
 
     if @post.save
       render json: post_json(@post, full: true), status: :created
@@ -93,9 +93,7 @@ class Api::V1::PostsController < ApplicationController
     # Note: cover attach no longer touches the record (see
     # touch_attachment_records = false in application.rb), so attaching
     # cannot bump lock_version out from under this update.
-    if params[:post][:cover_image_signed_id].present?
-      attach_cover_image_from_signed_id(@post)
-    end
+    apply_cover_image_changes(@post)
 
     if @post.update(post_params.except(:lock_version))
       render json: post_json(@post, full: true)
@@ -149,13 +147,35 @@ class Api::V1::PostsController < ApplicationController
   end
 
   def post_params
-    # cover_image_signed_id is NOT a Post attribute — it drives the explicit
-    # attach_cover_image_from_signed_id call below. Permitting it here would
+    # cover_image_signed_id and remove_cover_image are NOT Post attributes —
+    # they drive apply_cover_image_changes below. Permitting either here would
     # mass-assign an unknown attribute (ActiveModel::UnknownAttributeError,
     # 500 on create/update). Same for :cover_image (an attachment, not a
-    # column). Both are read from the raw params by the attach helper.
+    # column). They are read from the raw params by the helper.
     params.require(:post).permit(:title, :slug, :body, :excerpt, :status, :category_id,
-                                     :published_at, :lock_version, tag_ids: [])
+                                     :published_at, :lock_version,
+                                     :cover_crop_x, :cover_crop_y, :cover_crop_w,
+                                     tag_ids: [])
+  end
+
+  def cover_crop_params?
+    %i[cover_crop_x cover_crop_y cover_crop_w].any? { |key| params[:post].key?(key) }
+  end
+
+  # Attach a newly uploaded cover (signed_id) or honor remove_cover_image, and
+  # reconcile the crop: a new image without crop params resets to the default
+  # centre crop, and a removal clears the crop columns too.
+  def apply_cover_image_changes(post)
+    new_image = params[:post][:cover_image_signed_id].present?
+    remove = ActiveModel::Type::Boolean.new.cast(params[:post][:remove_cover_image])
+
+    if new_image
+      attach_cover_image_from_signed_id(post)
+      post.cover_crop_x = post.cover_crop_y = post.cover_crop_w = nil unless cover_crop_params?
+    elsif remove && post.cover_image.attached?
+      post.cover_image.purge
+      post.cover_crop_x = post.cover_crop_y = post.cover_crop_w = nil
+    end
   end
 
   def servable_blob_url(blob)
@@ -163,6 +183,14 @@ class Api::V1::PostsController < ApplicationController
       Rails.application.routes.url_helpers.rails_blob_url(blob, host: ENV["ASSET_HOST"])
     else
       Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true)
+    end
+  end
+
+  def servable_variant_url(variant)
+    if Rails.env.production? && ENV["ASSET_HOST"].present?
+      Rails.application.routes.url_helpers.rails_representation_url(variant, host: ENV["ASSET_HOST"])
+    else
+      Rails.application.routes.url_helpers.rails_representation_path(variant, only_path: true)
     end
   end
 
@@ -180,7 +208,11 @@ class Api::V1::PostsController < ApplicationController
   end
 
   def post_json(post, full: false)
-    {
+    variant = post.cover_variant
+    crop = post.cover_crop_object
+    display_dimensions = post.cover_display_dimensions
+
+    json = {
       id: post.id,
       title: post.title,
       slug: post.slug,
@@ -189,23 +221,32 @@ class Api::V1::PostsController < ApplicationController
       status: post.status,
       published_at: post.published_at,
       lock_version: post.lock_version,
-      # Relative blob path: same-origin in dev (rides the Astro proxy from any
-      # browsing host) and correct under Astro's SSR fetch, where the Host Rails
-      # sees is localhost:3000 regardless of the browser. Absolute URL only for
-      # a production CDN host (see uploads_controller#servable_blob_url).
-      cover_image: post.cover_image.attached? ? servable_blob_url(post.cover_image) : nil,
+      # 4:1 crop variant (source blob is untouched). Relative variant path:
+      # same-origin in dev (rides the Astro proxy from any browsing host) and
+      # correct under Astro's SSR fetch, where the Host Rails sees is
+      # localhost:3000 regardless of the browser. Absolute URL only for a
+      # production CDN host (see servable_variant_url).
+      cover_image: variant ? servable_variant_url(variant) : nil,
       # Raw blob metadata for RSS <enclosure> (which requires type + length) and
       # any other media-aware consumers. ActiveStorage tracks both on the blob.
       cover_image_content_type: post.cover_image.attached? ? post.cover_image.blob.content_type : nil,
       cover_image_byte_size: post.cover_image.attached? ? post.cover_image.blob.byte_size : nil,
-      # Intrinsic dimensions (from ActiveStorage::Analyzer::ImageAnalyzer) so
-      # the frontend can emit <img width height> and reserve the image's aspect
-      # ratio before it loads — otherwise cover images pop in and push the
-      # article list down (layout shift).
-      cover_image_width: post.cover_image.attached? ? post.cover_image.blob.metadata["width"] : nil,
-      cover_image_height: post.cover_image.attached? ? post.cover_image.blob.metadata["height"] : nil,
+      # Display dimensions of the 4:1 variant so the frontend can emit
+      # <img width height> and reserve the 4:1 box before the image loads —
+      # otherwise cover images pop in and push the article list down.
+      cover_image_width: display_dimensions&.first,
+      cover_image_height: display_dimensions&.last,
       category: post.category ? { name: post.category.name, slug: post.category.slug } : nil,
       tags: post.tags.map { |tag| { name: tag.name, slug: tag.slug } }
     }
+
+    # Admin crop editor inputs: the uncropped source URL and the stored crop
+    # rect (nil = default centre crop). Kept out of list responses.
+    if full
+      json[:cover_image_source_url] = post.cover_image.attached? ? servable_blob_url(post.cover_image) : nil
+      json[:cover_crop] = crop && post.cover_crop_w.present? ? crop.to_h : nil
+    end
+
+    json
   end
 end

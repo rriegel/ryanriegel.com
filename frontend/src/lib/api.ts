@@ -18,6 +18,10 @@ export interface Post {
   cover_image_byte_size?: number | null;
   cover_image_width?: number | null;
   cover_image_height?: number | null;
+  /** Show-only: original (uncropped) image URL for the admin crop editor. */
+  cover_image_source_url?: string | null;
+  /** Show-only: stored 4:1 crop (null = default centre crop). */
+  cover_crop?: { x: number; y: number; w: number } | null;
   category: { name: string; slug: string } | null;
   tags: { name: string; slug: string }[];
   // Only returned by GET /api/v1/posts/:slug — nearest published neighbours

@@ -24,6 +24,8 @@ interface AdminPost {
   published_at: string | null;
   lock_version: number;
   cover_image: string | null;
+  cover_image_source_url: string | null;
+  cover_crop: { x: number; y: number; w: number } | null;
   category: { name: string; slug: string } | null;
   tags: { name: string; slug: string }[];
 }
@@ -81,7 +83,8 @@ if (!post && !loadError) {
       data-initial-body={post.body ?? ''}
       data-initial-published-at={post.published_at ?? ''}
       data-initial-tags={post.tags.map((t) => t.name).join(',')}
-      data-initial-cover={post.cover_image ?? ''}
+      data-initial-cover-source={post.cover_image_source_url ?? ''}
+      data-initial-cover-crop={post.cover_crop ? JSON.stringify(post.cover_crop) : ''}
     >
       <header class="editor-header">
         <h2>Edit Post</h2>
@@ -310,25 +313,38 @@ if (!post && !loadError) {
       })
       .catch(() => renderTags());
 
-    // Cover image uploader — existing URL shows as preview; no signed_id until replaced
+    // Cover image uploader + 4:1 crop editor — the source URL (uncropped
+    // original) feeds the cropper; the stored crop seeds the window.
+    const initialCoverSource = mount.dataset.initialCoverSource || '';
+    const initialCoverCrop = mount.dataset.initialCoverCrop
+      ? JSON.parse(mount.dataset.initialCoverCrop)
+      : null;
+    formData.coverImageSourceUrl = initialCoverSource || null;
+    formData.coverCrop = initialCoverCrop;
+
     const mediaRoot = createRoot(document.getElementById('media-uploader-mount')!);
     const renderMedia = () => {
       mediaRoot.render(
         createElement(MediaUploader, {
-          value: formData.coverImageSignedId,
-          previewUrl: formData.coverImageUrl,
-          onChange: (signedId, url) => {
-            formData.coverImageSignedId = signedId;
-            formData.coverImageUrl = url;
+          signedId: formData.coverImageSignedId,
+          sourceUrl: formData.coverImageSourceUrl,
+          crop: formData.coverCrop,
+          onChange: (next) => {
+            formData.coverImageSignedId = next.signedId;
+            formData.coverImageSourceUrl = next.sourceUrl;
+            formData.coverCrop = next.crop;
+            if (next.removed) {
+              // Removing only needs a server-side detach when the post had a
+              // saved cover (a fresh upload never reached the server).
+              formData.removeCoverImage = Boolean(initialCoverSource);
+            } else if (next.signedId || next.sourceUrl) {
+              formData.removeCoverImage = false;
+            }
             renderMedia();
           },
         })
       );
     };
-    // Show existing cover without a signed_id (replace sets a fresh one)
-    if (mount.dataset.initialCover) {
-      formData.coverImageUrl = mount.dataset.initialCover;
-    }
     renderMedia();
 
     // TipTap editor seeded with existing body
