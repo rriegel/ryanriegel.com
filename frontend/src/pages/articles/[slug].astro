@@ -40,12 +40,17 @@ if (!post) {
     <article class="post">
       {post.cover_image && (
         <div class="cover">
-          <img
-            src={post.cover_image}
-            alt={post.title}
-            width={post.cover_image_width ?? undefined}
-            height={post.cover_image_height ?? undefined}
-          />
+          <div class="cover-frame">
+            <img
+              src={post.cover_image}
+              alt={post.title}
+              width={post.cover_image_width ?? undefined}
+              height={post.cover_image_height ?? undefined}
+              class="cover-image"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
         </div>
       )}
       <header>
@@ -121,13 +126,20 @@ if (!post) {
 
   .post .cover {
     margin-bottom: 2rem;
-    border-radius: 4px;
+  }
+
+  /* Covers are always presented at 4:1 regardless of the source image. */
+  .post .cover-frame {
+    aspect-ratio: 4 / 1;
     overflow: hidden;
+    border-radius: 4px;
+    background: var(--color-border);
   }
 
   .post .cover img {
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: cover;
     display: block;
   }
 

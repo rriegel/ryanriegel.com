@@ -181,16 +181,19 @@ if (!hasAuthCookie(Astro)) {
       })
       .catch(() => renderTags());
 
-    // Cover image uploader
+    // Cover image uploader + 4:1 crop editor
     const mediaRoot = createRoot(document.getElementById('media-uploader-mount')!);
     const renderMedia = () => {
       mediaRoot.render(
         createElement(MediaUploader, {
-          value: formData.coverImageSignedId,
-          previewUrl: formData.coverImageUrl,
-          onChange: (signedId, url) => {
-            formData.coverImageSignedId = signedId;
-            formData.coverImageUrl = url;
+          signedId: formData.coverImageSignedId,
+          sourceUrl: formData.coverImageSourceUrl,
+          crop: formData.coverCrop,
+          onChange: (next) => {
+            formData.coverImageSignedId = next.signedId;
+            formData.coverImageSourceUrl = next.sourceUrl;
+            formData.coverCrop = next.crop;
+            formData.removeCoverImage = false;
             renderMedia();
           },
         })

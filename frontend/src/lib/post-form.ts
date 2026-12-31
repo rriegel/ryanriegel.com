@@ -3,6 +3,8 @@
  * Kept framework-agnostic so the logic is unit-testable without a DOM.
  */
 
+import type { CoverCrop } from './cover-crop';
+
 export interface Tag {
   id: number;
   name: string;
@@ -16,7 +18,10 @@ export interface PostFormData {
   categoryId: string;
   tagIds: number[];
   coverImageSignedId: string | null;
-  coverImageUrl: string | null;
+  /** Original (uncropped) cover image URL, for the crop editor. */
+  coverImageSourceUrl: string | null;
+  coverCrop: CoverCrop | null;
+  removeCoverImage: boolean;
   bodyHtml: string;
   excerpt: string;
   status: 'draft' | 'published';
@@ -30,7 +35,9 @@ export const EMPTY_FORM: PostFormData = {
   categoryId: '',
   tagIds: [],
   coverImageSignedId: null,
-  coverImageUrl: null,
+  coverImageSourceUrl: null,
+  coverCrop: null,
+  removeCoverImage: false,
   bodyHtml: '',
   excerpt: '',
   status: 'draft',
@@ -48,6 +55,10 @@ export interface PostPayload {
     tag_ids: number[];
     published_at?: string | null;
     cover_image_signed_id?: string | null;
+    cover_crop_x?: number;
+    cover_crop_y?: number;
+    cover_crop_w?: number;
+    remove_cover_image?: boolean;
     lock_version?: number;
   };
 }
@@ -67,6 +78,15 @@ export function buildPayload(form: PostFormData, lockVersion?: number): PostPayl
   }
   if (form.coverImageSignedId) {
     post.cover_image_signed_id = form.coverImageSignedId;
+  }
+  const hasCover = Boolean(form.coverImageSignedId || form.coverImageSourceUrl);
+  if (form.removeCoverImage && !form.coverImageSignedId) {
+    post.remove_cover_image = true;
+  } else if (form.coverCrop && hasCover) {
+    // The editor emits already-rounded 4:1 crop values (see cover-crop.ts).
+    post.cover_crop_x = form.coverCrop.x;
+    post.cover_crop_y = form.coverCrop.y;
+    post.cover_crop_w = form.coverCrop.w;
   }
   if (typeof lockVersion === 'number') post.lock_version = lockVersion;
   return { post };

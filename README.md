@@ -65,6 +65,26 @@ CI (`.github/workflows/ci.yml`) gates every PR: Brakeman, `bundler-audit`, RuboC
 
 Media fixtures live in `db/seeds/media/` — see `db/seeds/media/README.md`.
 
+## Cover images
+
+Article covers are always presented at **4:1** (width:height).
+
+- The crop is stored on the post as `cover_crop_x`, `cover_crop_y`, `cover_crop_w` (fractions of
+  the source image width; the crop height is always `w / 4`). See `app/models/cover_crop.rb`,
+  mirrored in `frontend/src/lib/cover-crop.ts`.
+- The API's `cover_image` is a server-generated ActiveStorage variant (cropped, then
+  `resize_to_limit: [1600, 400]`), so the public site always gets a real 4:1 image. The original
+  blob is untouched: `GET /api/v1/posts/:slug` also returns `cover_image_source_url` and the
+  stored `cover_crop` (both nil-safe) for the admin crop editor.
+- Posts with no stored crop (legacy covers) get a centre 4:1 band derived from the blob's
+  intrinsic dimensions — no data migration needed.
+- Admin: the cover uploader in the post editor shows a 4:1 crop overlay — drag the photo, zoom
+  with the slider / +/- buttons / keyboard (`+`, `-`, arrows, `0` resets). Removing a cover on
+  an existing post sends `remove_cover_image: true`, which purges the attachment and clears the
+  crop.
+- New columns require `bin/rails db:migrate`; `libvips` (already in the Dockerfile) is needed for
+  variant processing.
+
 ## Admin accounts
 
 There is no self-registration (the API endpoint was removed for production security). Create or remove admins with one-off console commands:

@@ -84,4 +84,112 @@ RSpec.describe Post, type: :model do
       expect(post.body).to eq('<p>alpha</p><hr><p>beta</p>')
     end
   end
+
+  describe "cover crop" do
+    let(:blob) { build_cover_blob(width: 4000, height: 3000) }
+
+    it "accepts a valid 4:1 crop on a 4:3 cover" do
+      post = create(:post)
+      post.cover_image.attach(blob)
+      post.cover_crop_x = 0.25
+      post.cover_crop_y = 0.25
+      post.cover_crop_w = 0.5
+
+      expect(post).to be_valid
+    end
+
+    it "rejects an out-of-bounds crop" do
+      post = create(:post)
+      post.cover_image.attach(blob)
+      post.cover_crop_x = 0.6
+      post.cover_crop_y = 0.0
+      post.cover_crop_w = 0.5
+
+      expect(post).not_to be_valid
+      expect(post.errors[:cover_crop]).to include("is out of bounds")
+    end
+
+    it "rejects a crop below the minimum width" do
+      post = create(:post)
+      post.cover_image.attach(blob)
+      post.cover_crop_x = 0.4
+      post.cover_crop_y = 0.3
+      post.cover_crop_w = 0.1
+
+      expect(post).not_to be_valid
+      expect(post.errors[:cover_crop]).to include("is too small")
+    end
+
+    it "rejects a partial crop" do
+      post = create(:post)
+      post.cover_image.attach(blob)
+      post.cover_crop_x = 0.1
+      post.cover_crop_y = 0.1
+
+      expect(post).not_to be_valid
+      expect(post.errors[:cover_crop]).to include("requires x, y, and w")
+    end
+
+    it "clears crop values when no cover is attached" do
+      post = create(:post, cover_crop_x: 0.1, cover_crop_y: 0.1, cover_crop_w: 0.5)
+
+      expect(post).to be_valid
+      expect([ post.cover_crop_x, post.cover_crop_y, post.cover_crop_w ]).to eq([ nil, nil, nil ])
+    end
+
+    it "derives a centre 4:1 crop for a legacy cover with no stored crop" do
+      post = create(:post)
+      post.cover_image.attach(blob)
+
+      crop = post.cover_crop_object
+      expect(crop.to_h).to eq({ x: 0.0, y: 0.25, w: 1.0 })
+      expect(post.cover_display_dimensions).to eq([ 1600, 400 ])
+    end
+
+    it "uses the stored crop when present" do
+      post = create(:post)
+      post.cover_image.attach(blob)
+      post.cover_crop_x = 0.25
+      post.cover_crop_y = 0.25
+      post.cover_crop_w = 0.5
+      post.save!
+
+      expect(post.cover_crop_object.to_h).to eq({ x: 0.25, y: 0.25, w: 0.5 })
+      expect(post.cover_display_dimensions).to eq([ 1600, 400 ])
+    end
+
+    it "processes the crop variant to an exact 4:1 image without touching the source" do
+      post = create(:post)
+      post.cover_image.attach(blob)
+      post.cover_crop_x = 0.25
+      post.cover_crop_y = 0.25
+      post.cover_crop_w = 0.5
+      post.save!
+
+      expect(variant_dimensions(post.cover_variant)).to eq([ 1600, 400 ])
+      expect(post.cover_image.blob.metadata["width"]).to eq(4000)
+      expect(post.cover_image.blob.metadata["height"]).to eq(3000)
+    end
+
+    it "does not upscale a small crop and stays exactly 4:1" do
+      small = build_cover_blob(width: 1200, height: 1200, filename: "small.jpg")
+      post = create(:post)
+      post.cover_image.attach(small)
+      post.cover_crop_x = 0.0
+      post.cover_crop_y = 0.0
+      post.cover_crop_w = 0.4
+      post.save!
+
+      expect(post.cover_display_dimensions).to eq([ 480, 120 ])
+      expect(variant_dimensions(post.cover_variant)).to eq([ 480, 120 ])
+    end
+
+    it "returns nil crop and variant when there is no cover" do
+      post = create(:post)
+
+      expect(post.cover_crop_object).to be_nil
+      expect(post.cover_variant).to be_nil
+      expect(post.cover_display_dimensions).to be_nil
+    end
+  end
 end

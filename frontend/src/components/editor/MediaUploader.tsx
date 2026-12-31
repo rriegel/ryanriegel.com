@@ -1,12 +1,23 @@
 import { useState, useRef, useCallback } from 'react';
 import { uploadToActiveStorage } from '../../lib/activestorage';
+import CoverCropEditor from './CoverCropEditor';
+import type { CoverCrop } from '../../lib/cover-crop';
+
+export interface MediaUploaderChange {
+  /** Signed ID of a newly uploaded image (null until replaced). */
+  signedId: string | null;
+  /** Original (uncroppable-source) image URL, or null when there is no cover. */
+  sourceUrl: string | null;
+  crop: CoverCrop | null;
+  /** True when the admin clicked Remove (the page decides if that deletes a saved cover). */
+  removed?: boolean;
+}
 
 interface MediaUploaderProps {
-  /** Signed ID of the currently attached cover image (null = none). */
-  value: string | null;
-  /** Public URL of the currently attached cover image (for preview). */
-  previewUrl: string | null;
-  onChange: (signedId: string | null, previewUrl: string | null) => void;
+  signedId: string | null;
+  sourceUrl: string | null;
+  crop: CoverCrop | null;
+  onChange: (next: MediaUploaderChange) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -15,7 +26,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function MediaUploader({ value, previewUrl, onChange }: MediaUploaderProps) {
+export default function MediaUploader({ signedId, sourceUrl, crop, onChange }: MediaUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -37,9 +48,10 @@ export default function MediaUploader({ value, previewUrl, onChange }: MediaUplo
       setUploading(true);
       setProgress(10);
       uploadToActiveStorage(file)
-        .then(({ signedId, url }) => {
+        .then(({ signedId: newSignedId, url }) => {
           setProgress(100);
-          onChange(signedId, url);
+          // A new image resets the crop to the default centre crop.
+          onChange({ signedId: newSignedId, sourceUrl: url, crop: null });
         })
         .catch((err: unknown) => {
           console.error('[UPLOADER] cover upload failed', err);
@@ -53,11 +65,28 @@ export default function MediaUploader({ value, previewUrl, onChange }: MediaUplo
     [onChange]
   );
 
+  const handleCropChange = useCallback(
+    (nextCrop: CoverCrop) => {
+      onChange({ signedId, sourceUrl, crop: nextCrop });
+    },
+    [onChange, signedId, sourceUrl]
+  );
+
+  const handleRemove = useCallback(() => {
+    setError(null);
+    onChange({ signedId: null, sourceUrl: null, crop: null, removed: true });
+  }, [onChange]);
+
   return (
     <div className="media-uploader">
-      {previewUrl ? (
-        <div className="cover-preview">
-          <img src={previewUrl} alt="Cover image preview" />
+      {sourceUrl ? (
+        <div className="cover-editor">
+          <CoverCropEditor
+            src={sourceUrl}
+            crop={crop}
+            onChange={handleCropChange}
+            onError={(message) => setError(message)}
+          />
           <div className="cover-preview-actions">
             <button
               type="button"
@@ -65,12 +94,12 @@ export default function MediaUploader({ value, previewUrl, onChange }: MediaUplo
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
             >
-              Replace
+              {uploading ? `Uploading… ${progress}%` : 'Replace'}
             </button>
             <button
               type="button"
               className="btn-danger"
-              onClick={() => onChange(null, null)}
+              onClick={handleRemove}
               disabled={uploading}
             >
               Remove
@@ -101,7 +130,7 @@ export default function MediaUploader({ value, previewUrl, onChange }: MediaUplo
           >
             {uploading ? `Uploading… ${progress}%` : 'Choose file'}
           </button>
-          <p className="dropzone-hint">JPG, PNG, or WebP · max 10 MB</p>
+          <p className="dropzone-hint">JPG, PNG, or WebP · max 10 MB · cropped to 4:1</p>
         </div>
       )}
 
@@ -124,7 +153,7 @@ export default function MediaUploader({ value, previewUrl, onChange }: MediaUplo
       />
 
       {/* Hidden field persists the current signed_id across form submits */}
-      <input type="hidden" name="cover_image_signed_id" value={value ?? ''} />
+      <input type="hidden" name="cover_image_signed_id" value={signedId ?? ''} />
     </div>
   );
 }

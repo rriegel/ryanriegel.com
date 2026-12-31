@@ -74,29 +74,37 @@ RSpec.describe "Api::Posts", type: :request do
   end
 
   describe "cover image serialization" do
+    let(:cover_blob) { build_cover_blob(width: 4000, height: 3000) }
     let(:cover_post) do
       post = create(:post, :published, title: "Covered Post")
-      blob = ActiveStorage::Blob.create_and_upload!(
-        io: StringIO.new("fake png bytes"),
-        filename: "cover.png",
-        content_type: "image/png"
-      )
-      post.cover_image.attach(blob)
+      post.cover_image.attach(cover_blob)
       post.reload
       post
     end
 
     before { cover_post }
 
-    it "includes cover_image URL, content type, and byte size" do
+    it "includes a 4:1 variant URL, content type, byte size, and display dimensions" do
       get "/api/v1/posts"
 
       json = JSON.parse(response.body)
       post = json["data"].find { |p| p["title"] == "Covered Post" }
 
-      expect(post["cover_image"]).to be_present
-      expect(post["cover_image_content_type"]).to eq("image/png")
+      expect(post["cover_image"]).to include("/rails/active_storage/representations/redirect/")
+      expect(post["cover_image_content_type"]).to eq("image/jpeg")
       expect(post["cover_image_byte_size"]).to be_present
+      expect(post["cover_image_width"]).to eq(1600)
+      expect(post["cover_image_height"]).to eq(400)
+    end
+
+    it "keeps admin crop inputs out of list responses" do
+      get "/api/v1/posts"
+
+      json = JSON.parse(response.body)
+      post = json["data"].find { |p| p["title"] == "Covered Post" }
+
+      expect(post).not_to have_key("cover_image_source_url")
+      expect(post).not_to have_key("cover_crop")
     end
 
     it "returns nil cover fields for posts without covers" do
@@ -112,32 +120,48 @@ RSpec.describe "Api::Posts", type: :request do
       expect(post["cover_image_height"]).to be_nil
     end
 
-    it "includes intrinsic dimensions when the blob has been analyzed" do
-      post = create(:post, :published, title: "Sized Cover Post")
-      blob = ActiveStorage::Blob.create_and_upload!(
-        io: StringIO.new("fake png bytes"),
-        filename: "sized.png",
-        content_type: "image/png"
-      )
-      post.cover_image.attach(blob)
-      blob.update!(metadata: blob.metadata.merge("width" => 1200, "height" => 800))
-      post.reload
+    it "returns the default centre crop and source URL on show for a legacy cover" do
+      get "/api/v1/posts/#{cover_post.slug}"
+
+      json = JSON.parse(response.body)
+      expect(json["cover_crop"]).to be_nil
+      expect(json["cover_image_source_url"]).to include("/rails/active_storage/blobs/redirect/")
+      expect(json["cover_image_width"]).to eq(1600)
+      expect(json["cover_image_height"]).to eq(400)
+    end
+
+    it "returns the stored crop on show" do
+      post = create(:post, :published, title: "Cropped Post")
+      post.cover_image.attach(cover_blob)
+      post.cover_crop_x = 0.25
+      post.cover_crop_y = 0.25
+      post.cover_crop_w = 0.5
+      post.save!
 
       get "/api/v1/posts/#{post.slug}"
 
       json = JSON.parse(response.body)
-      expect(json["cover_image_width"]).to eq(1200)
-      expect(json["cover_image_height"]).to eq(800)
+      expect(json["cover_crop"]).to eq({ "x" => 0.25, "y" => 0.25, "w" => 0.5 })
+      expect(json["cover_image_width"]).to eq(1600)
+      expect(json["cover_image_height"]).to eq(400)
     end
 
-    it "returns nil dimensions for an unanalyzed cover blob" do
+    it "returns nil cover fields for an unanalyzable cover blob" do
+      post = create(:post, :published, title: "Broken Cover Post")
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("not an image"),
+        filename: "broken.png",
+        content_type: "image/png"
+      )
+      post.cover_image.attach(blob)
+
       get "/api/v1/posts"
 
       json = JSON.parse(response.body)
-      post = json["data"].find { |p| p["title"] == "Covered Post" }
-
-      expect(post["cover_image_width"]).to be_nil
-      expect(post["cover_image_height"]).to be_nil
+      post_json = json["data"].find { |p| p["title"] == "Broken Cover Post" }
+      expect(post_json["cover_image"]).to be_nil
+      expect(post_json["cover_image_width"]).to be_nil
+      expect(post_json["cover_image_height"]).to be_nil
     end
   end
 

@@ -80,10 +80,85 @@ describe('buildPayload', () => {
         title: 'T',
         bodyHtml: 'B',
         coverImageSignedId: null,
-        coverImageUrl: 'http://x/y.jpg',
+        coverImageSourceUrl: 'http://x/y.jpg',
       })
     );
     expect(existingCoverOnly.post.cover_image_signed_id).toBeUndefined();
+  });
+
+  it('includes the 4:1 crop when a crop and a cover exist', () => {
+    const payload = buildPayload(
+      baseForm({
+        title: 'T',
+        bodyHtml: 'B',
+        coverImageSourceUrl: 'http://x/y.jpg',
+        coverCrop: { x: 0.25, y: 0.25, w: 0.5 },
+      })
+    );
+    expect(payload.post).toMatchObject({
+      cover_crop_x: 0.25,
+      cover_crop_y: 0.25,
+      cover_crop_w: 0.5,
+    });
+    expect(payload.post.remove_cover_image).toBeUndefined();
+  });
+
+  it('includes the crop for a freshly uploaded cover', () => {
+    const payload = buildPayload(
+      baseForm({
+        title: 'T',
+        bodyHtml: 'B',
+        coverImageSignedId: 'abc123',
+        coverImageSourceUrl: 'http://x/new.jpg',
+        coverCrop: { x: 0, y: 0.15625, w: 1 },
+      })
+    );
+    expect(payload.post.cover_image_signed_id).toBe('abc123');
+    expect(payload.post.cover_crop_w).toBe(1);
+  });
+
+  it('omits crop fields when there is no cover at all', () => {
+    const payload = buildPayload(
+      baseForm({
+        title: 'T',
+        bodyHtml: 'B',
+        coverCrop: { x: 0.25, y: 0.25, w: 0.5 },
+      })
+    );
+    expect(payload.post.cover_crop_x).toBeUndefined();
+    expect(payload.post.cover_crop_y).toBeUndefined();
+    expect(payload.post.cover_crop_w).toBeUndefined();
+  });
+
+  it('sets remove_cover_image and omits crop fields when the cover was removed', () => {
+    const payload = buildPayload(
+      baseForm({
+        title: 'T',
+        bodyHtml: 'B',
+        coverImageSourceUrl: 'http://x/y.jpg',
+        coverCrop: { x: 0.25, y: 0.25, w: 0.5 },
+        removeCoverImage: true,
+      })
+    );
+    expect(payload.post.remove_cover_image).toBe(true);
+    expect(payload.post.cover_crop_x).toBeUndefined();
+    expect(payload.post.cover_crop_w).toBeUndefined();
+  });
+
+  it('ignores remove_cover_image when a new upload is present', () => {
+    const payload = buildPayload(
+      baseForm({
+        title: 'T',
+        bodyHtml: 'B',
+        coverImageSignedId: 'abc123',
+        coverImageSourceUrl: 'http://x/new.jpg',
+        coverCrop: { x: 0.25, y: 0.25, w: 0.5 },
+        removeCoverImage: true,
+      })
+    );
+    expect(payload.post.remove_cover_image).toBeUndefined();
+    expect(payload.post.cover_image_signed_id).toBe('abc123');
+    expect(payload.post.cover_crop_w).toBe(0.5);
   });
 
   it('includes lock_version when provided (optimistic locking)', () => {
