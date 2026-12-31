@@ -35,8 +35,17 @@ Rails.application.routes.draw do
       # signed_id + URL after the browser PUT the bytes to storage
       post "uploads/create_blob", to: "uploads#create_blob"
 
+      # Email newsletter subscriptions (public; double opt-in)
+      post "subscriptions", to: "subscriptions#create"
+      get  "subscriptions/confirm", to: "subscriptions#confirm"
+      post "subscriptions/unsubscribe", to: "subscriptions#unsubscribe"
+
       # Resource endpoints
-      resources :posts, only: [ :index, :show, :create, :update, :destroy ], param: :slug
+      resources :posts, only: [ :index, :show, :create, :update, :destroy ], param: :slug do
+        member do
+          post :send_newsletter
+        end
+      end
       resources :categories, only: [ :index, :show, :create, :update, :destroy ], param: :slug
       resources :tags, only: [ :index, :show, :create, :update, :destroy ], param: :slug
       resources :pages, only: [ :show, :update ], param: :slug

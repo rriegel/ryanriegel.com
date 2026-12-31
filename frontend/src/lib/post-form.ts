@@ -109,6 +109,17 @@ export function updatePost(slug: string, payload: PostPayload): Promise<unknown>
   return request(`/api/v1/posts/${slug}`, 'PATCH', payload);
 }
 
+export interface SendNewsletterResult {
+  sent: number;
+  failed: number;
+  remaining: number;
+  subscriber_count: number;
+}
+
+export function sendNewsletter(slug: string): Promise<SendNewsletterResult> {
+  return request<SendNewsletterResult>(`/api/v1/posts/${slug}/send_newsletter`, 'POST', {});
+}
+
 export function createTag(name: string): Promise<Tag> {
   return request<Tag>('/api/v1/tags', 'POST', { tag: { name } });
 }

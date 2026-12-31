@@ -13,6 +13,7 @@ export interface Post {
   body?: string;
   status: string;
   published_at: string | null;
+  newsletter_sent_at?: string | null;
   cover_image: string | null;
   cover_image_content_type?: string | null;
   cover_image_byte_size?: number | null;

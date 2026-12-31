@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   EMPTY_FORM,
   buildPayload,
+  sendNewsletter,
   ApiError,
   type PostFormData,
 } from '../lib/post-form';
@@ -94,6 +95,39 @@ describe('buildPayload', () => {
   it('omits lock_version for new posts', () => {
     const payload = buildPayload(baseForm({ title: 'T', bodyHtml: 'B' }));
     expect(payload.post.lock_version).toBeUndefined();
+  });
+});
+
+describe('sendNewsletter', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('POSTs to the send_newsletter endpoint and returns the counts', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ sent: 2, failed: 0, remaining: 0, subscriber_count: 2 }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await sendNewsletter('my-post');
+
+    expect(result.sent).toBe(2);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/posts/my-post/send_newsletter',
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
+    );
+  });
+
+  it('throws an ApiError with the server error message on failure', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({ error: 'Post must be published before sending.' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(sendNewsletter('draft-post')).rejects.toThrow('Post must be published before sending.');
   });
 });
 

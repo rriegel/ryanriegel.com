@@ -22,6 +22,7 @@ interface AdminPost {
   body: string | null;
   status: string;
   published_at: string | null;
+  newsletter_sent_at: string | null;
   lock_version: number;
   cover_image: string | null;
   category: { name: string; slug: string } | null;
@@ -80,6 +81,7 @@ if (!post && !loadError) {
       data-initial-excerpt={post.excerpt ?? ''}
       data-initial-body={post.body ?? ''}
       data-initial-published-at={post.published_at ?? ''}
+      data-initial-newsletter-sent-at={post.newsletter_sent_at ?? ''}
       data-initial-tags={post.tags.map((t) => t.name).join(',')}
       data-initial-cover={post.cover_image ?? ''}
     >
@@ -156,6 +158,18 @@ if (!post && !loadError) {
           <span id="saving-indicator" class="saving" hidden>Saving…</span>
         </div>
       </form>
+
+      {post.status === 'published' && (
+        <section id="newsletter-panel" class="newsletter-panel">
+          <h3>Newsletter</h3>
+          <p id="newsletter-status" class="newsletter-status">
+            {post.newsletter_sent_at ? 'Already sent to subscribers.' : 'Not sent to subscribers yet.'}
+          </p>
+          <button type="button" id="send-newsletter-btn" class="btn-secondary">
+            {post.newsletter_sent_at ? 'Send again (retries failed only)' : 'Send to subscribers'}
+          </button>
+        </section>
+      )}
     </div>
   ) : null}
 </AdminLayout>
@@ -170,6 +184,7 @@ if (!post && !loadError) {
     EMPTY_FORM,
     buildPayload,
     updatePost,
+    sendNewsletter,
     createTag,
     ApiError,
     type PostFormData,
@@ -193,6 +208,35 @@ if (!post && !loadError) {
     const errorDiv = document.getElementById('form-error') as HTMLElement;
     const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
     const savingIndicator = document.getElementById('saving-indicator') as HTMLElement;
+    const newsletterStatus = document.getElementById('newsletter-status') as HTMLElement | null;
+    const sendNewsletterBtn = document.getElementById('send-newsletter-btn') as HTMLButtonElement | null;
+
+    if (newsletterStatus && sendNewsletterBtn) {
+      sendNewsletterBtn.addEventListener('click', () => {
+        if (!window.confirm('Email this post to all confirmed subscribers?')) {
+          return;
+        }
+        sendNewsletterBtn.disabled = true;
+        sendNewsletterBtn.textContent = 'Sending…';
+        sendNewsletter(originalSlug)
+          .then((result) => {
+            if (result.failed > 0) {
+              newsletterStatus.textContent = `Sent to ${result.sent} subscriber${result.sent === 1 ? '' : 's'}, but ${result.failed} failed. Retry after fixing the issue.`;
+              sendNewsletterBtn.textContent = 'Retry failed deliveries';
+              sendNewsletterBtn.disabled = false;
+            } else {
+              newsletterStatus.textContent = `Sent to ${result.sent} subscriber${result.sent === 1 ? '' : 's'}.`;
+              sendNewsletterBtn.textContent = 'Send again (retries failed only)';
+            }
+          })
+          .catch((err: unknown) => {
+            sendNewsletterBtn.disabled = false;
+            sendNewsletterBtn.textContent = 'Send to subscribers';
+            newsletterStatus.textContent =
+              err instanceof ApiError ? err.message : 'Connection error. Please try again.';
+          });
+      });
+    }
 
     const formData: PostFormData = {
       ...EMPTY_FORM,
@@ -405,6 +449,23 @@ if (!post && !loadError) {
     padding: 1.5rem;
     border-radius: 8px;
     border: 1px solid var(--color-border);
+  }
+
+  .newsletter-panel {
+    margin-top: 1.5rem;
+    background: var(--color-surface-raised);
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+  }
+
+  .newsletter-panel h3 {
+    margin: 0 0 0.5rem;
+  }
+
+  .newsletter-status {
+    margin: 0 0 1rem;
+    color: var(--color-text-muted);
   }
 
   .form-row {

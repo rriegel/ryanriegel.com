@@ -91,6 +91,16 @@ unless Rails.env.test?
       end
     end
 
+    # Newsletter subscription signup: cap confirmation-email sends per IP.
+    throttle("subscriptions/ip", limit: 5, period: 1.minute) do |req|
+      req.ip if req.path == "/api/v1/subscriptions" && req.post?
+    end
+
+    # Confirm/unsubscribe token endpoints
+    throttle("subscriptions/token/ip", limit: 30, period: 1.minute) do |req|
+      req.ip if req.path.start_with?("/api/v1/subscriptions/")
+    end
+
     # Block requests with suspicious user agents
     blocklist("block/bad_agents") do |req|
       # Block requests with no user agent or known bad bots

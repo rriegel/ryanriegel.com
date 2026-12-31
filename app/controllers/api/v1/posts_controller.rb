@@ -1,5 +1,5 @@
 class Api::V1::PostsController < ApplicationController
-  before_action :authenticate_user!, only: [ :create, :update, :destroy ]
+  before_action :authenticate_user!, only: [ :create, :update, :destroy, :send_newsletter ]
   before_action :set_post, only: [ :update, :destroy ]
   # Auth MUST run before set_post_for_show: the draft visibility scope
   # depends on current_user.
@@ -111,6 +111,23 @@ class Api::V1::PostsController < ApplicationController
     head :no_content
   end
 
+  # Email the post to every confirmed subscriber. Safe to re-call: already-sent
+  # deliveries are skipped, failed ones are retried.
+  def send_newsletter
+    post = Post.find_by(slug: params[:slug])
+    return render json: { error: "Post not found" }, status: :not_found if post.nil?
+    return render json: { error: "Post must be published before sending." }, status: :unprocessable_entity unless post.published?
+
+    result = NewsletterSender.new(post).call
+
+    render json: {
+      sent: result.sent,
+      failed: result.failed,
+      remaining: result.remaining,
+      subscriber_count: Subscriber.confirmed.count
+    }
+  end
+
   private
 
   def set_post
@@ -188,6 +205,7 @@ class Api::V1::PostsController < ApplicationController
       body: full ? post.body : nil,
       status: post.status,
       published_at: post.published_at,
+      newsletter_sent_at: post.newsletter_sent_at,
       lock_version: post.lock_version,
       # Relative blob path: same-origin in dev (rides the Astro proxy from any
       # browsing host) and correct under Astro's SSR fetch, where the Host Rails

@@ -53,6 +53,8 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          SES_SMTP_USERNAME: ${{ secrets.SES_SMTP_USERNAME }}
+          SES_SMTP_PASSWORD: ${{ secrets.SES_SMTP_PASSWORD }}
         run: |
           mkdir -p .kamal
           cat > .kamal/secrets <<EOF
@@ -64,6 +66,8 @@ jobs:
           R2_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY}
           R2_BUCKET=${R2_BUCKET}
           R2_ENDPOINT=${R2_ENDPOINT}
+          SES_SMTP_USERNAME=${SES_SMTP_USERNAME}
+          SES_SMTP_PASSWORD=${SES_SMTP_PASSWORD}
           EOF
           chmod 600 .kamal/secrets
 

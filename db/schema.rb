@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000102) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -50,6 +50,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000001) do
     t.index ["slug"], name: "index_categories_on_slug", unique: true
   end
 
+  create_table "newsletter_deliveries", force: :cascade do |t|
+    t.bigint "post_id", null: false
+    t.bigint "subscriber_id", null: false
+    t.integer "status", default: 0, null: false
+    t.text "error"
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["post_id", "subscriber_id"], name: "index_newsletter_deliveries_on_post_and_subscriber", unique: true
+    t.index ["post_id"], name: "index_newsletter_deliveries_on_post_id"
+    t.index ["subscriber_id"], name: "index_newsletter_deliveries_on_subscriber_id"
+  end
+
   create_table "pages", force: :cascade do |t|
     t.string "slug", null: false
     t.string "title", null: false
@@ -80,8 +93,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000001) do
     t.integer "status"
     t.string "title"
     t.datetime "updated_at", null: false
+    t.float "cover_crop_x"
+    t.float "cover_crop_y"
+    t.float "cover_crop_w"
+    t.datetime "newsletter_sent_at"
     t.index ["category_id"], name: "index_posts_on_category_id"
     t.index ["slug"], name: "index_posts_on_slug", unique: true
+  end
+
+  create_table "subscribers", force: :cascade do |t|
+    t.string "email", null: false
+    t.integer "status", default: 0, null: false
+    t.string "confirmation_token", null: false
+    t.string "unsubscribe_token", null: false
+    t.datetime "confirmed_at"
+    t.datetime "unsubscribed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["confirmation_token"], name: "index_subscribers_on_confirmation_token", unique: true
+    t.index ["email"], name: "index_subscribers_on_email", unique: true
+    t.index ["unsubscribe_token"], name: "index_subscribers_on_unsubscribe_token", unique: true
   end
 
   create_table "tags", force: :cascade do |t|
@@ -106,6 +137,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000001) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "newsletter_deliveries", "posts"
+  add_foreign_key "newsletter_deliveries", "subscribers"
   add_foreign_key "post_tags", "posts"
   add_foreign_key "post_tags", "tags"
   add_foreign_key "posts", "categories"
