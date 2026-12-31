@@ -29,9 +29,51 @@ Rack::Attack.throttled_responder = lambda do |req|
   ]
 end
 
+# Server-side renders call the API from the blog-web container on the Kamal
+# network: no X-Forwarded-For, private REMOTE_ADDR. Real browsers always arrive
+# through kamal-proxy (forward_headers: true) with X-Forwarded-For set, so a
+# request can only look internal when it's a sibling container talking to us.
+#
+# Why this matters: every public page render fans out to 1-3 /api calls
+# (/articles alone hits categories + tags + posts). Without a safelist they all
+# key on ONE container IP against the 300-req/5-min `api/ip` bucket — about
+# 100 /articles views, or a few seconds of traffic, and every SSR page starts
+# rendering "Rate limit exceeded" for the next 5 minutes. Anonymous traffic
+# could force that with ~20 requests/sec.
+#
+# Defined in ALL environments (like the throttled responder above) so it can be
+# unit-tested; the safelist itself registers with the throttles below, which
+# stay test-disabled.
+require "ipaddr"
+
+class Rack::Attack
+  INTERNAL_NETWORKS = %w[
+    10.0.0.0/8
+    172.16.0.0/12
+    192.168.0.0/16
+    127.0.0.0/8
+    ::1
+  ].map { |cidr| IPAddr.new(cidr) }.freeze
+
+  def self.internal_request?(req)
+    return false if req.env["HTTP_X_FORWARDED_FOR"].present?
+
+    addr = IPAddr.new(req.env["REMOTE_ADDR"].to_s)
+    INTERNAL_NETWORKS.any? { |net| net.include?(addr) }
+  rescue IPAddr::InvalidAddressError
+    false
+  end
+end
+
 # Only configure Rack::Attack in non-test environments
 unless Rails.env.test?
   class Rack::Attack
+    # Never rate-limit sibling containers (blog-web's SSR fetches) — they are
+    # the site itself, and they all share one IP. See internal_request? above.
+    safelist("ssr/internal") do |req|
+      Rack::Attack.internal_request?(req)
+    end
+
     # Throttle general API requests by IP
     throttle("api/ip", limit: 300, period: 5.minutes) do |req|
       req.ip if req.path.start_with?("/api")
