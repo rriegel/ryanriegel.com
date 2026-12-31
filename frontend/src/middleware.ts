@@ -4,6 +4,17 @@ import {
   legacyBlogRedirectTarget,
   legacyTaxonomyRedirectTarget,
 } from "./lib/legacy-redirect";
+import { hardenResponse } from "./lib/security-headers";
+
+/**
+ * Response hardening for everything this app serves — pages, 404s, redirects
+ * and raw responses (rss.xml). Wraps the rest of the chain so the headers land
+ * on responses the other middlewares return too. See lib/security-headers.ts.
+ */
+const securityHeaders = defineMiddleware(async (_context, next) => {
+  const response = await next();
+  return hardenResponse(response);
+});
 
 /**
  * www.ryanriegel.com → https://ryanriegel.com (301), preserving path+query.
@@ -53,6 +64,7 @@ const redirectLegacyTaxonomy = defineMiddleware((context, next) => {
 });
 
 export const onRequest = sequence(
+  securityHeaders,
   redirectToApex,
   redirectLegacyBlog,
   redirectLegacyTaxonomy
