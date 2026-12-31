@@ -137,6 +137,51 @@ RSpec.describe Post, type: :model do
       expect([ post.cover_crop_x, post.cover_crop_y, post.cover_crop_w ]).to eq([ nil, nil, nil ])
     end
 
+    it "analyzes an unanalyzed cover blob before validating the crop" do
+      blob = build_cover_blob(analyze: false)
+      expect(blob).not_to be_analyzed
+      post = create(:post)
+      post.cover_image.attach(blob)
+      post.cover_crop_x = 0.25
+      post.cover_crop_y = 0.25
+      post.cover_crop_w = 0.5
+
+      expect(post).to be_valid
+      expect(blob.reload.metadata["width"]).to eq(4000)
+    end
+
+    it "rejects a crop when the cover image cannot be analyzed" do
+      post = create(:post)
+      post.cover_image.attach(build_unanalyzable_blob)
+      post.cover_crop_x = 0.25
+      post.cover_crop_y = 0.25
+      post.cover_crop_w = 0.5
+
+      expect(post).not_to be_valid
+      expect(post.errors[:cover_crop]).to include(
+        "cannot be computed: cover image could not be analyzed"
+      )
+    end
+
+    it "returns nil crop for an unanalyzable cover" do
+      post = create(:post)
+      post.cover_image.attach(build_unanalyzable_blob)
+
+      expect(post.cover_crop_object).to be_nil
+      expect(post.cover_variant).to be_nil
+    end
+
+    it "treats an analyzer failure as an unusable cover" do
+      post = create(:post)
+      blob = build_cover_blob(analyze: false)
+      post.cover_image.attach(blob)
+      allow(blob).to receive(:analyzed?).and_return(false)
+      allow(blob).to receive(:analyze).and_raise(Vips::Error, "boom")
+
+      expect(post.cover_crop_object).to be_nil
+      expect(post.cover_variant).to be_nil
+    end
+
     it "derives a centre 4:1 crop for a legacy cover with no stored crop" do
       post = create(:post)
       post.cover_image.attach(blob)

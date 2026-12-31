@@ -29,11 +29,8 @@ class Post < ApplicationRecord
   def cover_crop_object
     return unless cover_image.attached?
 
-    blob = cover_image.blob
-    blob.analyze if blob.metadata["width"].blank? || blob.metadata["height"].blank?
-    width = blob.metadata["width"]
-    height = blob.metadata["height"]
-    return unless width.present? && height.present?
+    width, height = cover_source_dimensions
+    return unless width && height
 
     if cover_crop_values?
       CoverCrop.new(source_width: width, source_height: height,
@@ -41,8 +38,6 @@ class Post < ApplicationRecord
     else
       CoverCrop.default_center(source_width: width, source_height: height)
     end
-  rescue ActiveStorage::FileNotFoundError, Vips::Error
-    nil
   end
 
   # The 4:1 display variant. The source blob is never modified, so the crop
@@ -101,21 +96,30 @@ class Post < ApplicationRecord
       return
     end
 
-    blob = cover_image.blob
-    blob.analyze if blob.metadata["width"].blank? || blob.metadata["height"].blank?
-    width = blob.metadata["width"]
-    height = blob.metadata["height"]
-
-    if width.blank? || height.blank?
-      errors.add(:cover_crop, "cannot be computed: image dimensions unknown")
+    width, height = cover_source_dimensions
+    unless width && height
+      errors.add(:cover_crop, "cannot be computed: cover image could not be analyzed")
       return
     end
 
     crop = CoverCrop.new(source_width: width, source_height: height,
                          x: cover_crop_x, y: cover_crop_y, w: cover_crop_w)
     crop.errors.each { |message| errors.add(:cover_crop, message) }
+  end
+
+  # [width, height] of the cover blob's intrinsic image, analyzing lazily for
+  # blobs uploaded before analysis ran. nil when the image cannot be analyzed
+  # (corrupt bytes, missing file) — callers treat that as "no usable cover".
+  def cover_source_dimensions
+    blob = cover_image.blob
+    blob.analyze unless blob.analyzed?
+    width = blob.metadata["width"]
+    height = blob.metadata["height"]
+    return nil unless width.present? && height.present?
+
+    [ width, height ]
   rescue ActiveStorage::FileNotFoundError, Vips::Error
-    errors.add(:cover_crop, "cannot be computed: cover image could not be analyzed")
+    nil
   end
 
   def clear_cover_crop_without_cover
