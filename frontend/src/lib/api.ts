@@ -81,7 +81,7 @@ async function fetchApiWithBody<T>(
 
 export interface LoginResponse {
   status: { code: number; message: string };
-  data: { user: { id: number; email: string }; token: string };
+  data: { user: { id: number; email: string } };
 }
 
 export async function login(email: string, password: string): Promise<LoginResponse> {
