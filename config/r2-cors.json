@@ -1,0 +1,19 @@
+[
+  {
+    "AllowedOrigins": [
+      "https://ryanriegel.com"
+    ],
+    "AllowedMethods": [
+      "PUT"
+    ],
+    "AllowedHeaders": [
+      "content-type",
+      "content-md5",
+      "content-disposition"
+    ],
+    "ExposeHeaders": [
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
