@@ -7,9 +7,13 @@ class Api::V1::SessionsController < ApplicationController
     if user&.valid_password?(params.dig(:user, :password))
       token = generate_jwt(user)
       set_auth_cookie(token)
+      # The JWT is delivered ONLY as the signed httpOnly cookie above. It is
+      # deliberately not echoed in the JSON body: a readable copy would let any
+      # XSS on the origin lift the token straight out of the response, which is
+      # exactly what the HttpOnly flag exists to prevent.
       render json: {
         status: { code: 200, message: "Logged in successfully." },
-        data: { user: user_json(user), token: token }
+        data: { user: user_json(user) }
       }, status: :ok
     else
       render json: {
