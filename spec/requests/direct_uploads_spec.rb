@@ -22,7 +22,6 @@ RSpec.describe "ActiveStorage direct uploads", type: :request do
     post "/api/v1/login",
       params: { user: { email: user.email, password: "password123" } },
       as: :json
-    response.parsed_body.dig("data", "token")
   end
 
   describe "POST /rails/active_storage/direct_uploads" do
@@ -63,7 +62,7 @@ RSpec.describe "ActiveStorage direct uploads", type: :request do
     end
 
     it "accepts a signed-in admin via Bearer token" do
-      token = sign_in_via_login
+      token = auth_token_for(user)
 
       expect {
         post "/rails/active_storage/direct_uploads",

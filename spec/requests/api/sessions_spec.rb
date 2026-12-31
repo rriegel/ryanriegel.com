@@ -11,7 +11,12 @@ RSpec.describe "API::Sessions", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body["status"]["code"]).to eq(200)
-      expect(response.parsed_body["data"]["token"]).to be_present
+      # JWT rides only the signed httpOnly cookie — never the response body.
+      expect(response.parsed_body["data"]).not_to have_key("token")
+      expect(response.cookies["auth_token"]).to be_present
+      set_cookie = Array(response.headers["Set-Cookie"]).join("\n").downcase
+      expect(set_cookie).to include("httponly")
+      expect(set_cookie).to include("samesite=lax")
     end
 
     it "returns 401 with invalid credentials" do
@@ -30,13 +35,11 @@ RSpec.describe "API::Sessions", type: :request do
 
   describe "DELETE /api/v1/logout" do
     it "clears auth cookie when authenticated" do
-      # Login first
+      # Login first (the auth cookie is kept in the request-spec cookie jar)
       post "/api/v1/login", params: { user: { email: user.email, password: "password123" } }, as: :json
-      token = response.parsed_body["data"]["token"]
-      expect(token).to be_present
+      expect(response.cookies["auth_token"]).to be_present
 
-      # Logout with Bearer token
-      delete "/api/v1/logout", headers: { "Authorization" => "Bearer #{token}" }, as: :json
+      delete "/api/v1/logout", as: :json
 
       expect(response).to have_http_status(:ok)
     end
@@ -50,15 +53,13 @@ RSpec.describe "API::Sessions", type: :request do
 
   describe "Cookie-based authentication" do
     it "allows authenticated requests with cookie" do
-      # Login and get token
+      # Login sets the auth cookie in the cookie jar
       post "/api/v1/login", params: { user: { email: user.email, password: "password123" } }, as: :json
-      token = response.parsed_body["data"]["token"]
-      expect(token).to be_present
+      expect(response.cookies["auth_token"]).to be_present
 
-      # Make authenticated request with Bearer token
+      # Authenticated request rides the cookie (no Authorization header)
       post "/api/v1/posts",
            params: { post: { title: "Test", body: "Body content", status: "draft" } },
-           headers: { "Authorization" => "Bearer #{token}" },
            as: :json
 
       expect(response).to have_http_status(:created)
