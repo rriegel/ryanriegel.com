@@ -109,6 +109,20 @@ kamal app details                       # container status/version
 - Deploy secrets live in `.kamal/secrets` (gitignored). Keys: `KAMAL_REGISTRY_PASSWORD`, `RAILS_MASTER_KEY`, `DATABASE_PASSWORD`, `POSTGRES_PASSWORD` (same value as `DATABASE_PASSWORD`), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`.
 - Migrations run automatically on boot (`db:prepare` in the container entrypoint; idempotent).
 - Media lives in Cloudflare R2 (`config/storage.yml`, ActiveStorage service `:production`) — the box holds no irreplaceable state except Postgres.
+- **R2 bucket CORS is required for browser uploads.** Admin photo uploads PUT straight from the browser to R2 via a presigned URL, so the `ryanriegel-com-media` bucket needs a CORS policy allowing `PUT` from `https://ryanriegel.com` with the `content-type` / `content-md5` / `content-disposition` headers — otherwise the preflight fails with "No 'Access-Control-Allow-Origin' header" (R2 rejects the whole preflight if *any* requested header is missing, and reports it as "CORS not configured for this bucket"). All three are required: ActiveStorage's S3 service sends `Content-Type`, `Content-MD5` and `Content-Disposition` on the upload XHR (`s3_service.rb#headers_for_direct_upload`), and the browser preflight lists all of them. The rules live in `config/r2-cors.json` (the bare array the R2 dashboard editor takes; apex origin + `PUT` only — `www` 301s to the apex so uploads never originate there, and `<img>`/blob-redirect media loads don't need CORS). **Apply it in the Cloudflare dashboard** (R2 → `ryanriegel-com-media` → Settings → CORS Policy → paste). The deploy token in `.kamal/secrets` is scoped *Object Read & Write*, which cannot change bucket settings — `aws s3api put-bucket-cors` with it fails `AccessDenied`; that only works with a temporary *Admin Read & Write* token:
+
+  ```bash
+  # .kamal/secrets is a Kamal substitution file, not a shell env file — do NOT
+  # `source` it. Pull just the R2 values out. Also map R2_* -> AWS_*: the AWS
+  # CLI ignores R2_* and would otherwise use ambient AWS creds (20-char keys,
+  # which R2 rejects with "length 20, should be 32").
+  AWS_ACCESS_KEY_ID=$(sed -n 's/^R2_ACCESS_KEY_ID=//p'   .kamal/secrets | tr -d '"') \
+  AWS_SECRET_ACCESS_KEY=$(sed -n 's/^R2_SECRET_ACCESS_KEY=//p' .kamal/secrets | tr -d '"') \
+  aws --endpoint-url "$(sed -n 's/^R2_ENDPOINT=//p' .kamal/secrets | tr -d '"')" \
+    --region auto s3api put-bucket-cors \
+    --bucket ryanriegel-com-media \
+    --cors-configuration "{\"CORSRules\":$(cat config/r2-cors.json)}"
+  ```
 - **Nightly backups + restore drill:** see [docs/backups.md](docs/backups.md).
 
 ### Automated deploys
