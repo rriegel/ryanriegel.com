@@ -48,7 +48,7 @@ if (Astro.request.method === 'POST') {
   <section class="subscribe">
     <h1>Subscribe</h1>
     <p class="lede">
-      Get new posts from ryanriegel.com by email. No spam — just an email when something new goes up.
+      Enter your email below to get updates when I post:
     </p>
 
     {banner && (
@@ -75,11 +75,9 @@ if (Astro.request.method === 'POST') {
           />
           <button type="submit" class="btn">Subscribe</button>
         </div>
-        <p class="meta">You'll get a confirmation email first — you're only subscribed after you click it.</p>
+        <p class="meta">You'll receive a confirmation email first, you're only subscribed after you click it.</p>
       </form>
     )}
-
-    <p class="meta">Prefer a feed reader? <a href="/rss.xml">RSS</a>.</p>
   </section>
 </Layout>
 

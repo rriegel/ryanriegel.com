@@ -61,3 +61,4 @@ vendor/bundle/
 .kamal/secrets-common
 .kamal/secrets.*
 
+/.hermes
