@@ -7,6 +7,12 @@ Rails.application.routes.draw do
   # ActiveStorage routes must be mounted explicitly in API-only mode
   scope :rails do
     scope :active_storage do
+      # Authenticated replacement for the engine's `rails_direct_uploads`
+      # route (POST /rails/active_storage/direct_uploads), which is anonymous.
+      # App routes are matched before engine routes, so this shadows it.
+      post "direct_uploads",
+        to: "direct_uploads#create",
+        as: :rails_active_storage_direct_uploads
       get "representations/:variation_key/:encoded_key/:filename",
         to: "active_storage/representations/redirect#show",
         as: :rails_active_storage_representation
