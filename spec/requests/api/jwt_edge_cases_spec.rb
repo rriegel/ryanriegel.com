@@ -152,6 +152,37 @@ RSpec.describe "JWT Authentication Edge Cases", type: :request do
     end
   end
 
+  describe "optional authentication on public read endpoints" do
+    let(:garbage_token) { "not.a.valid.jwt.token" }
+
+    it "treats an unreadable Bearer token as anonymous on GET /api/v1/posts" do
+      published = create(:post, :published)
+      create(:post, :draft)
+
+      get "/api/v1/posts", headers: { "Authorization" => "Bearer #{garbage_token}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["data"].map { |post| post["slug"] }).to eq([ published.slug ])
+    end
+
+    it "treats a token without a sub claim as anonymous on GET /api/v1/posts" do
+      payload = { iat: Time.current.to_i, exp: 24.hours.from_now.to_i }
+      token = JWT.encode(payload, jwt_secret, "HS256")
+
+      get "/api/v1/posts", headers: { "Authorization" => "Bearer #{token}" }
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "keeps drafts hidden from a caller whose Bearer token is invalid" do
+      draft = create(:post, :draft)
+
+      get "/api/v1/posts/#{draft.slug}", headers: { "Authorization" => "Bearer #{garbage_token}" }
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe "public endpoints remain accessible" do
     it "allows GET /api/v1/posts without authentication" do
       get "/api/v1/posts"
